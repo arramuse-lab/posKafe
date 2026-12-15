@@ -409,8 +409,10 @@ catalogRouter.get("/menu-items", authenticateSession, async (req, res, next) => 
           category_id: String(r.category_id),
           category_name: String(r.category_name),
           name: String(r.name),
+          description: r.description ? String(r.description) : null,
           sale_price: String(r.sale_price),
           image_file_id: r.image_file_id ? String(r.image_file_id) : null,
+          image_url: r.image_url ? String(r.image_url) : null,
           is_active: Boolean(r.is_active),
           row_version: Number(r.row_version),
           active_recipe_id: rid,
@@ -429,8 +431,10 @@ const createMenuItemSchema = z.object({
   sku: z.string().min(2).max(40),
   category_id: z.string().min(1),
   name: z.string().min(2).max(150),
+  description: z.string().max(255).nullable().optional(),
   sale_price: z.union([z.string(), z.number()]),
-  image_file_id: z.string().nullable().optional()
+  image_file_id: z.string().nullable().optional(),
+  image_url: z.string().max(255).nullable().optional()
 });
 
 catalogRouter.post("/menu-items", authenticateSession, requirePermission("catalog.manage"), async (req, res, next) => {
@@ -439,9 +443,17 @@ catalogRouter.post("/menu-items", authenticateSession, requirePermission("catalo
     const id = await withTransaction(async (conn) => {
       const ins = await execSql(
         conn,
-        `INSERT INTO menu_items (sku, category_id, name, sale_price, image_file_id, is_active)
-         VALUES (?, ?, ?, ?, ?, 1)`,
-        [body.sku.trim().toUpperCase(), body.category_id, body.name.trim(), idrStr(body.sale_price), body.image_file_id ?? null]
+        `INSERT INTO menu_items (sku, category_id, name, description, sale_price, image_file_id, image_url, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+        [
+          body.sku.trim().toUpperCase(),
+          body.category_id,
+          body.name.trim(),
+          body.description ? body.description.trim() : null,
+          idrStr(body.sale_price),
+          body.image_file_id ?? null,
+          body.image_url ? body.image_url.trim() : null
+        ]
       );
       const mid = String(ins.insertId);
       await writeAuditLog(conn, {
@@ -464,7 +476,9 @@ catalogRouter.post("/menu-items", authenticateSession, requirePermission("catalo
 const updateMenuItemSchema = z.object({
   category_id: z.string().min(1).optional(),
   name: z.string().min(2).max(150).optional(),
+  description: z.string().max(255).nullable().optional(),
   sale_price: z.union([z.string(), z.number()]).optional(),
+  image_url: z.string().max(255).nullable().optional(),
   is_active: z.boolean().optional(),
   row_version: z.number().int().positive().optional()
 });
@@ -481,12 +495,14 @@ catalogRouter.put("/menu-items/:id", authenticateSession, requirePermission("cat
       await execSql(
         conn,
         `UPDATE menu_items
-         SET category_id = ?, name = ?, sale_price = ?, is_active = ?, row_version = row_version + 1
+         SET category_id = ?, name = ?, description = ?, sale_price = ?, image_url = ?, is_active = ?, row_version = row_version + 1
          WHERE id = ?`,
         [
           body.category_id ?? cur.category_id,
           body.name ? body.name.trim() : cur.name,
+          body.description !== undefined ? (body.description ? body.description.trim() : null) : cur.description,
           body.sale_price !== undefined ? idrStr(body.sale_price) : cur.sale_price,
+          body.image_url !== undefined ? (body.image_url ? body.image_url.trim() : null) : cur.image_url,
           body.is_active !== undefined ? (body.is_active ? 1 : 0) : cur.is_active,
           req.params.id
         ]

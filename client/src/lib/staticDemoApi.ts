@@ -1,4 +1,5 @@
 import { ApiError } from "./api";
+import { OMON_DEMO_CATEGORIES, OMON_DEMO_MENU_ITEMS } from "./omonMenuCatalog";
 
 const STORAGE_KEY = "omon_omon_static_demo_v1";
 
@@ -641,11 +642,7 @@ function buildInitialState(): DemoState {
       { id: "7", table_no: "M07", area: "Teras", capacity: 4, is_active: true, row_version: 1 },
       { id: "8", table_no: "M08", area: "VIP", capacity: 8, is_active: true, row_version: 1 }
     ],
-    categories: [
-      { id: "1", name: "Makanan Utama", display_order: 1, is_active: true },
-      { id: "2", name: "Minuman", display_order: 2, is_active: true },
-      { id: "3", name: "Pelengkap", display_order: 3, is_active: true }
-    ],
+    categories: OMON_DEMO_CATEGORIES.map((c) => ({ ...c })),
     suppliers: [
       { id: "1", code: "SUP-001", name: "PT Sumber Bahan Nusantara [Contoh]", contact_name: "Pak Slamet", phone: "0812-0000-0101", payment_terms_days: 14, is_active: true }
     ],
@@ -709,7 +706,28 @@ function buildInitialState(): DemoState {
       }
     ],
     menus: [
-      { id: "1", sku: "MNU-NAO-01", category_id: "1", name: "Nasi Ayam Omon", sale_price: 25000, is_active: true, row_version: 1 }
+      ...OMON_DEMO_MENU_ITEMS.map((item) => ({
+        id: item.id,
+        sku: item.sku,
+        category_id: item.category_id,
+        name: item.name,
+        description: item.description,
+        sale_price: item.sale_price,
+        image_url: item.image_url,
+        is_active: true,
+        row_version: 1
+      })),
+      {
+        id: "1",
+        sku: "MNU-NAO-01",
+        category_id: "1",
+        name: "Nasi Ayam Omon",
+        description: "Menu simulasi standar Bagian 11 (Nasi, Ayam, Bumbu)",
+        sale_price: 25000,
+        image_url: "menu-images/paket-ayam.jpg",
+        is_active: true,
+        row_version: 1
+      }
     ],
     recipes: [
       {
@@ -723,7 +741,15 @@ function buildInitialState(): DemoState {
           { ingredient_id: "2", qty_base_per_portion: 100 },
           { ingredient_id: "3", qty_base_per_portion: 1 }
         ]
-      }
+      },
+      ...OMON_DEMO_MENU_ITEMS.map((item) => ({
+        id: `rv-${item.id}`,
+        menu_item_id: item.id,
+        version_no: 1,
+        effective_from: "2026-12-15",
+        status: "ACTIVE",
+        lines: item.demo_recipe.map((l) => ({ ...l }))
+      }))
     ],
     shifts: [],
     orders: [],
@@ -1101,6 +1127,62 @@ function normalizeDemoState(state: DemoState): DemoState {
       last_login_at: u.last_login_at ?? null
     };
   });
+
+  // Hydrate real OMON OMON Cafe & Resto categories, 47 menus & active recipes into existing sessions
+  if (!Array.isArray(state.categories)) state.categories = [];
+  for (const c of OMON_DEMO_CATEGORIES) {
+    const existing = state.categories.find((x) => x.id === c.id || x.name.toLowerCase() === c.name.toLowerCase());
+    if (!existing) {
+      state.categories.push({ ...c });
+    } else {
+      existing.display_order = c.display_order;
+    }
+  }
+  state.categories.sort((a, b) => Number(a.display_order || 0) - Number(b.display_order || 0));
+
+  if (!Array.isArray(state.menus)) state.menus = [];
+  if (!Array.isArray(state.recipes)) state.recipes = [];
+
+  const nao = state.menus.find((m) => m.sku === "MNU-NAO-01");
+  if (nao) {
+    nao.description = nao.description ?? "Menu simulasi standar Bagian 11 (Nasi, Ayam, Bumbu)";
+    nao.image_url = nao.image_url ?? "menu-images/paket-ayam.jpg";
+  }
+
+  for (const item of OMON_DEMO_MENU_ITEMS) {
+    const cat = state.categories.find((c) => c.id === item.category_id) || state.categories[0];
+    let existingMenu = state.menus.find((m) => m.sku === item.sku);
+    if (!existingMenu) {
+      existingMenu = {
+        id: item.id,
+        sku: item.sku,
+        category_id: cat?.id || item.category_id,
+        name: item.name,
+        description: item.description,
+        sale_price: item.sale_price,
+        image_url: item.image_url,
+        is_active: true,
+        row_version: 1
+      };
+      state.menus.push(existingMenu);
+    } else {
+      if (existingMenu.description === undefined) existingMenu.description = item.description;
+      if (existingMenu.image_url === undefined) existingMenu.image_url = item.image_url;
+    }
+
+    const hasActiveRecipe = state.recipes.some((r) => r.menu_item_id === existingMenu.id && r.status === "ACTIVE");
+    if (!hasActiveRecipe) {
+      state.recipes.push({
+        id: `rv-${existingMenu.id}`,
+        menu_item_id: existingMenu.id,
+        version_no: 1,
+        effective_from: "2026-12-15",
+        status: "ACTIVE",
+        lines: item.demo_recipe.map((l) => ({ ...l }))
+      });
+    }
+  }
+
   return state;
 }
 
@@ -2145,7 +2227,22 @@ export async function handleStaticDemoRequest<T>(
   }
   if (pathname === "/menu-categories" && method === "GET") {
     requireUser(state);
-    return { data: state.categories } as T;
+    const sorted = [...state.categories].sort((a, b) => Number(a.display_order || 0) - Number(b.display_order || 0));
+    return { data: sorted } as T;
+  }
+  if (pathname === "/menu-categories" && method === "POST") {
+    const user = requireUser(state, "catalog.manage");
+    const name = String(body?.name || "").trim();
+    if (name.length < 2) throw new ApiError(422, "VALIDATION_ERROR", "Nama kategori minimal 2 karakter.");
+    const cat = {
+      id: nextId(state),
+      name,
+      display_order: Number(body?.display_order ?? state.categories.length + 1),
+      is_active: true
+    };
+    state.categories.push(cat);
+    addAudit(state, user.id, "MENU_CATEGORY_CREATED", "menu_categories", cat.id);
+    return finish({ data: { id: cat.id } }) as T;
   }
 
   // --- TABLES ---
@@ -2215,22 +2312,55 @@ export async function handleStaticDemoRequest<T>(
   }
   if (pathname === "/menu-items" && method === "GET") {
     requireUser(state);
-    return { data: state.menus.map((m) => menuWithAvailability(state, m)) } as T;
+    const activeOnly = qs.get("active") === "true";
+    const catOrder = new Map(state.categories.map((c) => [c.id, Number(c.display_order || 99)]));
+    const list = state.menus
+      .filter((m) => (!activeOnly ? true : Boolean(m.is_active)))
+      .sort((a, b) => {
+        const oa = catOrder.get(a.category_id) ?? 99;
+        const ob = catOrder.get(b.category_id) ?? 99;
+        if (oa !== ob) return oa - ob;
+        return String(a.sku).localeCompare(String(b.sku));
+      });
+    return { data: list.map((m) => menuWithAvailability(state, m)) } as T;
   }
   if (pathname === "/menu-items" && method === "POST") {
     const user = requireUser(state, "catalog.manage");
+    const sku = String(body.sku || "").trim().toUpperCase();
+    if (state.menus.some((x) => x.sku === sku)) {
+      throw new ApiError(409, "DUPLICATE_CONFLICT", `SKU menu ${sku} sudah digunakan.`);
+    }
     const m = {
       id: nextId(state),
-      sku: String(body.sku).toUpperCase(),
+      sku,
       category_id: String(body.category_id),
-      name: String(body.name),
+      name: String(body.name).trim(),
+      description: body.description ? String(body.description).trim() : null,
       sale_price: Math.round(Number(body.sale_price)),
+      image_url: body.image_url ? String(body.image_url).trim() : null,
       is_active: true,
       row_version: 1
     };
     state.menus.push(m);
     addAudit(state, user.id, "MENU_ITEM_CREATED", "menu_items", m.id);
     return finish({ data: m }) as T;
+  }
+
+  const menuItemEditMatch = pathname.match(/^\/menu-items\/([^/]+)$/);
+  if (menuItemEditMatch && method === "PUT") {
+    const user = requireUser(state, "catalog.manage");
+    const menuId = menuItemEditMatch[1];
+    const target = state.menus.find((m) => String(m.id) === menuId);
+    if (!target) throw new ApiError(404, "NOT_FOUND", "Menu tidak ditemukan.");
+    if (body?.category_id) target.category_id = String(body.category_id);
+    if (body?.name) target.name = String(body.name).trim();
+    if (body?.description !== undefined) target.description = body.description ? String(body.description).trim() : null;
+    if (body?.sale_price !== undefined) target.sale_price = Math.round(Number(body.sale_price));
+    if (body?.image_url !== undefined) target.image_url = body.image_url ? String(body.image_url).trim() : null;
+    if (body?.is_active !== undefined) target.is_active = Boolean(body.is_active);
+    target.row_version = Number(target.row_version || 1) + 1;
+    addAudit(state, user.id, "MENU_ITEM_UPDATED", "menu_items", target.id);
+    return finish({ ok: true }) as T;
   }
 
   const recipeMatch = pathname.match(/^\/menu-items\/([^/]+)\/recipes$/);
