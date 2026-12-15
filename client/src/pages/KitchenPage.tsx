@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Clock, Flame, Printer, Radio, RefreshCw } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { apiFetch, generateIdempotencyKey } from "../lib/api";
+import { apiFetch, generateIdempotencyKey, IS_STATIC_DEMO } from "../lib/api";
 import { elapsedMinutes, formatDateTimeWib } from "../lib/format";
 import {
   EmptyState,
@@ -37,20 +37,22 @@ export const KitchenPage: React.FC = () => {
 
     // Real-time Server-Sent Events + 4-second polling fallback & reconnect resync (Section 2)
     let es: EventSource | null = null;
-    try {
-      es = new EventSource("/api/v1/kitchen/stream", { withCredentials: true });
-      es.addEventListener("connected", () => {
-        setSseConnected(true);
-        loadTickets();
-      });
-      es.addEventListener("kitchen", () => {
-        loadTickets();
-      });
-      es.onerror = () => {
+    if (!IS_STATIC_DEMO) {
+      try {
+        es = new EventSource("/api/v1/kitchen/stream", { withCredentials: true });
+        es.addEventListener("connected", () => {
+          setSseConnected(true);
+          loadTickets();
+        });
+        es.addEventListener("kitchen", () => {
+          loadTickets();
+        });
+        es.onerror = () => {
+          setSseConnected(false);
+        };
+      } catch {
         setSseConnected(false);
-      };
-    } catch {
-      setSseConnected(false);
+      }
     }
 
     const poll = setInterval(loadTickets, 4000);
@@ -115,7 +117,11 @@ export const KitchenPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <span className={sseConnected ? "badge badge-green" : "badge badge-warm"}>
             <Radio size={13} aria-hidden="true" />
-            {sseConnected ? "Real-time SSE Aktif" : "Sinkronisasi Polling 4 dtk"}
+            {IS_STATIC_DEMO
+              ? "Mode Demo Lokal (Polling 4 dtk)"
+              : sseConnected
+                ? "Real-time SSE Aktif"
+                : "Sinkronisasi Polling 4 dtk"}
           </span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={loadTickets}>
             <RefreshCw size={14} aria-hidden="true" /> Segarkan

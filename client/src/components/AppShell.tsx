@@ -7,6 +7,7 @@ import {
   LogOut,
   Menu,
   Package,
+  RotateCcw,
   Settings,
   ShoppingBag,
   UtensilsCrossed,
@@ -16,6 +17,7 @@ import {
   X
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { IS_STATIC_DEMO } from "../lib/api";
 
 export type AppRoute =
   | "dashboard"
@@ -186,6 +188,33 @@ export const AppShell: React.FC<{
             </span>
           </div>
         </header>
+
+        {IS_STATIC_DEMO && (
+          <div
+            className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+            style={{
+              backgroundColor: "var(--accent-soft)",
+              borderBottom: "1px solid var(--border-hairline)",
+              color: "var(--fg-primary)"
+            }}
+          >
+            <span>
+              <strong>Mode Demo Statis (GitHub Pages):</strong> data berjalan di browser Anda dengan skenario awal Bagian 11. Untuk produksi, jalankan backend Node.js + MySQL 8.4.
+            </span>
+            <button
+              id="btn-reset-static-demo"
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={async () => {
+                const { resetStaticDemoState } = await import("../lib/staticDemoApi");
+                resetStaticDemoState();
+                window.location.reload();
+              }}
+            >
+              <RotateCcw size={13} aria-hidden="true" /> Reset Demo Bagian 11
+            </button>
+          </div>
+        )}
 
         {/* Mobile Slide Navigation */}
         {mobileOpen && (

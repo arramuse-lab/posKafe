@@ -40,6 +40,8 @@ export function generateIdempotencyKey(prefix = "req"): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+export const IS_STATIC_DEMO = import.meta.env.VITE_DEMO_STATIC === "true";
+
 export async function apiFetch<T = any>(
   path: string,
   options?: {
@@ -50,6 +52,12 @@ export async function apiFetch<T = any>(
   }
 ): Promise<T> {
   const method = (options?.method || "GET").toUpperCase();
+
+  if (IS_STATIC_DEMO) {
+    const { handleStaticDemoRequest } = await import("./staticDemoApi");
+    return handleStaticDemoRequest<T>(path, method, options?.body);
+  }
+
   const headers: Record<string, string> = {};
 
   if (options?.body !== undefined) {

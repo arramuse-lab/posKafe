@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "concurrently -k -n API,WEB -c green,yellow \"npm --workspace server run dev\" \"npm --workspace client run dev\"",
     "build": "npm --workspace client run build && npm --workspace server run build",
+    "build:pages": "VITE_DEMO_STATIC=true VITE_BASE_PATH=/posKafe/ npm --workspace client run build",
     "start": "npm --workspace server run start",
     "typecheck": "npm --workspace server run typecheck && npm --workspace client run typecheck",
     "lint": "npm --workspace server run lint && npm --workspace client run lint",

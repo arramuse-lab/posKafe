@@ -2,6 +2,12 @@
 
 Aplikasi web Point of Sale restoran, persediaan berbasis resep perpetual (Moving Weighted Average / WAC), layar dapur real-time (SSE + polling cadangan), pembayaran tunai & QRIS simulasi, serta akuntansi pembukuan berpasangan (IDR, `Asia/Jakarta` WIB) yang dapat ditelusuri dari neraca hingga bukti transaksi.
 
+## Pratinjau Online (GitHub Pages)
+- **URL Live**: https://arramuse-lab.github.io/posKafe/
+- **Mode**: **Demo Statis In-Browser** (`VITE_DEMO_STATIC=true`, dibangun otomatis melalui [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml)). Karena GitHub Pages hanya melayani berkas statis tanpa runtime Node.js/MySQL, versi online menjalankan mesin resep WAC, dapur, dan pembukuan berpasangan di browser (`localStorage`) dengan data awal skenario Bagian 11 serta tombol **Reset Demo Bagian 11**.
+- **Akun Demo**: `pemilik`, `kasir1`, `dapur1`, `gudang1`, `manajer`, `keuangan1`, `admin` — Kata sandi: `OmonPassword123!`.
+- **Produksi Nyata**: Gunakan server Node.js 22 + MySQL 8.4 melalui `npm run build && npm start` (lihat [`docs/DEPLOYMENT_AND_OPS.md`](docs/DEPLOYMENT_AND_OPS.md)).
+
 ## Ringkasan Modul
 - **Autentikasi & RBAC**: Sesi sisi server (`HttpOnly` cookie), proteksi CSRF, Argon2id, pembatasan percobaan login, 7 peran & 50+ izin granular, pemisahan tugas (maker-checker) untuk persetujuan.
 - **Kasir & Sif**: Buka sif tanpa jurnal modal ganda, pesanan makan di tempat (maks 1 pesanan aktif per meja) & bungkus, pengiriman ke dapur dengan reservasi stok terkunci, penyerahan parsial/penuh, pembayaran tunai/QRIS/gabungan, struk termal 58/80mm + cetak ulang bertanda `SALINAN`, hitung fisik blind count & tutup sif.
@@ -19,6 +25,7 @@ npm run db:seed:master        # Seed bagan akun, peran, izin, satuan, meja, kasi
 npm run db:seed:demo          # (Opsional) Jalankan skenario demo Bagian 11 via layanan domain
 npm run dev                   # Jalankan server API (3001) + Vite client (5173)
 npm run build && npm start    # Build produksi & jalankan satu domain terpadu di port 3001
+npm run build:pages           # Build bundel statis GitHub Pages (/posKafe/, Mode Demo)
 npm run lint                  # ESLint server & client
 npm run typecheck             # Pemeriksaan tipe TypeScript server & client
 npm test                      # Unit test + integrasi MySQL (Bagian 11 & 22 kasus Bagian 12)

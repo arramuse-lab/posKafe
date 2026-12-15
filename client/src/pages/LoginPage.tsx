@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Lock, LogIn } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { IS_STATIC_DEMO } from "../lib/api";
 import { ErrorBanner } from "../components/UiPrimitives";
 
 const DEMO_ACCOUNTS = [
@@ -44,7 +45,7 @@ export const LoginPage: React.FC = () => {
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-85">
               <Lock size={14} aria-hidden="true" />
-              <span>Sistem Terintegrasi</span>
+              <span>{IS_STATIC_DEMO ? "Pratinjau Online (GitHub Pages)" : "Sistem Terintegrasi"}</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold mt-3 mb-2 text-white">
               Omon Omon POS
@@ -52,6 +53,14 @@ export const LoginPage: React.FC = () => {
             <p className="text-sm opacity-90 m-0 leading-relaxed">
               Sekali memasukkan transaksi di kasir, dapur, atau gudang, seluruh kartu stok resep dan pembukuan berpasangan diperbarui secara serentak.
             </p>
+            {IS_STATIC_DEMO && (
+              <p
+                className="text-xs mt-4 mb-0 p-3 rounded-md leading-relaxed"
+                style={{ backgroundColor: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.22)" }}
+              >
+                Mode Demo Statis: seluruh mesin resep WAC, dapur, dan pembukuan berpasangan dijalankan di browser Anda dengan data awal skenario Bagian 11. Untuk operasional produksi, jalankan server Node.js + MySQL 8.4 dari repositori.
+              </p>
+            )}
           </div>
           <div className="mt-8 pt-4 text-xs opacity-80" style={{ borderTop: "1px solid rgba(255,255,255,0.2)" }}>
             Mata uang IDR · Zona waktu Asia/Jakarta (WIB) · Mode QRIS Simulasi

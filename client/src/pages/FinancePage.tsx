@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Download, FileSpreadsheet, Lock, Plus, RefreshCw } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { apiFetch, generateIdempotencyKey } from "../lib/api";
+import { apiFetch, generateIdempotencyKey, IS_STATIC_DEMO } from "../lib/api";
 import { formatDateId, formatDateTimeWib, formatRupiah } from "../lib/format";
 import {
   EmptyState,
@@ -404,22 +404,46 @@ export const FinancePage: React.FC<{
             <RefreshCw size={14} aria-hidden="true" /> Muat
           </button>
           {activeExportKey && can("reports.export") && (
-            <>
-              <a
-                href={exportUrl(activeExportKey, "pdf")}
-                className="btn btn-secondary"
-                download
-              >
-                <Download size={14} aria-hidden="true" /> PDF A4
-              </a>
-              <a
-                href={exportUrl(activeExportKey, "xlsx")}
-                className="btn btn-secondary"
-                download
-              >
-                <FileSpreadsheet size={14} aria-hidden="true" /> Excel
-              </a>
-            </>
+            IS_STATIC_DEMO ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => window.print()}
+                >
+                  <Download size={14} aria-hidden="true" /> Cetak / PDF
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={!tabData}
+                  onClick={async () => {
+                    if (!tabData) return;
+                    const { exportStaticReportCsv } = await import("../lib/staticDemoApi");
+                    exportStaticReportCsv(activeExportKey, tabData);
+                  }}
+                >
+                  <FileSpreadsheet size={14} aria-hidden="true" /> Ekspor CSV
+                </button>
+              </>
+            ) : (
+              <>
+                <a
+                  href={exportUrl(activeExportKey, "pdf")}
+                  className="btn btn-secondary"
+                  download
+                >
+                  <Download size={14} aria-hidden="true" /> PDF A4
+                </a>
+                <a
+                  href={exportUrl(activeExportKey, "xlsx")}
+                  className="btn btn-secondary"
+                  download
+                >
+                  <FileSpreadsheet size={14} aria-hidden="true" /> Excel
+                </a>
+              </>
+            )
           )}
         </div>
       </div>
