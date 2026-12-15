@@ -56,7 +56,8 @@ test.describe("Omon Omon POS — Full Browser E2E Lifecycle & RBAC", () => {
     await expect(page.locator("body")).toContainText("Faktur pembelian berhasil diposting");
 
     // Logout Pemilik
-    await page.click("#btn-logout-desktop");
+    await page.click("#btn-account-menu");
+    await page.click("#btn-logout");
     await expect(page.getByRole("heading", { name: "Masuk ke Sistem" })).toBeVisible();
 
     // 2. Login as Kasir (kasir1) -> verify RBAC hides Finance nav
@@ -81,7 +82,8 @@ test.describe("Omon Omon POS — Full Browser E2E Lifecycle & RBAC", () => {
     await expect(page.locator("body")).toContainText("Pesanan berhasil dikirim ke dapur");
 
     // 5. Switch to Kitchen view (as dapur1 in same browser context or via logout/login)
-    await page.click("#btn-logout-desktop");
+    await page.click("#btn-account-menu");
+    await page.click("#btn-logout");
     await page.fill("#login-username", "dapur1");
     await page.fill("#login-password", PASSWORD);
     await page.click("#btn-login-submit");
@@ -95,7 +97,8 @@ test.describe("Omon Omon POS — Full Browser E2E Lifecycle & RBAC", () => {
     await expect(page.locator("body")).toContainText("SIAP SAJI");
 
     // 6. Back to Kasir: Confirm Served -> Pay Rp50.000 cash (change Rp25.000) -> Close & Print/Reprint Receipt
-    await page.click("#btn-logout-desktop");
+    await page.click("#btn-account-menu");
+    await page.click("#btn-logout");
     await page.fill("#login-username", "kasir1");
     await page.fill("#login-password", PASSWORD);
     await page.click("#btn-login-submit");

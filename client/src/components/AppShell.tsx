@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   ChefHat,
+  ChevronDown,
   ClipboardCheck,
   LayoutDashboard,
   LogOut,
@@ -74,8 +75,34 @@ export const AppShell: React.FC<{
   const { theme, setPreset } = useFlashTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const accountTriggerRef = useRef<HTMLButtonElement>(null);
   const [online, setOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
   const [wibClock, setWibClock] = useState("");
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAccountMenuOpen(false);
+        accountTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [accountMenuOpen]);
 
   useEffect(() => {
     const updateClock = () => {
@@ -173,48 +200,6 @@ export const AppShell: React.FC<{
             );
           })}
         </nav>
-
-        {/* Author / Employee Profile Card (FlashSEO Sidebar Identity Style) */}
-        <div className="p-3.5 space-y-2.5" style={{ borderTop: "1px solid var(--border-hairline)" }}>
-          <button
-            id="btn-my-profile-sidebar"
-            type="button"
-            onClick={() => setProfileOpen(true)}
-            className="w-full p-2.5 rounded-lg text-left flex items-center gap-2.5 transition-colors hover:bg-[var(--bg-hover)]"
-            style={{
-              backgroundColor: "var(--bg-subtle)",
-              border: "1px solid var(--border-hairline)"
-            }}
-          >
-            <div
-              className="w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0"
-              style={{ backgroundColor: "var(--accent)", color: "#ffffff" }}
-              aria-hidden="true"
-            >
-              {getInitials(user?.full_name || user?.username || "U")}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm truncate" style={{ color: "var(--fg-primary)" }}>
-                {user?.full_name}
-              </div>
-              <div className="text-[11px] truncate" style={{ color: "var(--fg-muted)" }}>
-                {roleDisplay}
-              </div>
-              <div className="text-[11px] font-semibold mt-0.5 inline-flex items-center gap-1" style={{ color: "var(--accent)" }}>
-                <UserCog size={11} aria-hidden="true" /> Profil &amp; Tugas Saya
-              </div>
-            </div>
-          </button>
-
-          <button
-            id="btn-logout-desktop"
-            type="button"
-            onClick={logout}
-            className="btn btn-secondary btn-sm w-full"
-          >
-            <LogOut size={15} aria-hidden="true" /> Keluar
-          </button>
-        </div>
       </aside>
 
       {/* Main Column */}
@@ -262,16 +247,6 @@ export const AppShell: React.FC<{
               <Palette size={13} className="sm:hidden" aria-hidden="true" />
             </button>
 
-            <button
-              id="btn-my-profile-header"
-              type="button"
-              className="btn btn-secondary btn-sm lg:hidden"
-              onClick={() => setProfileOpen(true)}
-              aria-label="Profil dan tugas saya"
-            >
-              <UserCog size={14} aria-hidden="true" />
-            </button>
-
             <span
               className={online ? "badge badge-green" : "badge badge-danger"}
               aria-live="polite"
@@ -279,6 +254,107 @@ export const AppShell: React.FC<{
               {online ? <Wifi size={13} aria-hidden="true" /> : <WifiOff size={13} aria-hidden="true" />}
               <span className="hidden sm:inline">{online ? "Terhubung" : "Terputus"}</span>
             </span>
+
+            {user && (
+              <div ref={accountMenuRef} className="relative">
+                <button
+                  ref={accountTriggerRef}
+                  id="btn-account-menu"
+                  type="button"
+                  onClick={() => setAccountMenuOpen((v) => !v)}
+                  className="flex items-center gap-2 rounded-full pl-1 pr-2.5 py-1 transition-colors hover:bg-[var(--bg-hover)]"
+                  style={{
+                    minHeight: "40px",
+                    backgroundColor: accountMenuOpen ? "var(--bg-subtle)" : "var(--bg-surface)",
+                    border: "1px solid var(--border-hairline)",
+                    color: "var(--fg-primary)"
+                  }}
+                  aria-haspopup="menu"
+                  aria-expanded={accountMenuOpen}
+                  aria-controls="account-menu-panel"
+                  aria-label={`Menu akun ${user.full_name}`}
+                >
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0"
+                    style={{ backgroundColor: "var(--accent)", color: "#ffffff" }}
+                    aria-hidden="true"
+                  >
+                    {getInitials(user.full_name || user.username || "U")}
+                  </div>
+                  <span className="hidden md:flex flex-col items-start leading-tight text-left max-w-[150px]">
+                    <span className="text-xs font-bold truncate max-w-full">{user.full_name}</span>
+                    <span className="text-[11px] truncate max-w-full" style={{ color: "var(--fg-muted)" }}>
+                      {roleDisplay}
+                    </span>
+                  </span>
+                  <ChevronDown size={14} aria-hidden="true" style={{ color: "var(--fg-muted)" }} />
+                </button>
+
+                {accountMenuOpen && (
+                  <div
+                    id="account-menu-panel"
+                    role="menu"
+                    aria-label="Menu akun pengguna"
+                    className="absolute right-0 mt-2 z-50 w-[min(19rem,calc(100vw-1.5rem))] p-3 space-y-2.5 rounded-xl"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      border: "1px solid var(--border-hairline)",
+                      boxShadow: "0 18px 40px -12px rgba(15, 23, 42, 0.25), 0 4px 12px -4px rgba(15, 23, 42, 0.1)"
+                    }}
+                  >
+                    <div
+                      className="p-2.5 rounded-lg flex items-center gap-2.5"
+                      style={{
+                        backgroundColor: "var(--bg-subtle)",
+                        border: "1px solid var(--border-hairline)"
+                      }}
+                    >
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0"
+                        style={{ backgroundColor: "var(--accent)", color: "#ffffff" }}
+                        aria-hidden="true"
+                      >
+                        {getInitials(user.full_name || user.username || "U")}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-sm truncate" style={{ color: "var(--fg-primary)" }}>
+                          {user.full_name}
+                        </div>
+                        <div className="text-[11px] truncate" style={{ color: "var(--fg-muted)" }}>
+                          {roleDisplay}
+                        </div>
+                        <button
+                          id="btn-my-profile-floating"
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            setProfileOpen(true);
+                          }}
+                          className="text-[11px] font-semibold mt-0.5 inline-flex items-center gap-1 hover:underline"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          <UserCog size={11} aria-hidden="true" /> Profil &amp; Tugas Saya
+                        </button>
+                      </div>
+                    </div>
+
+                    <button
+                      id="btn-logout"
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        logout();
+                      }}
+                      className="btn btn-secondary btn-sm w-full"
+                    >
+                      <LogOut size={15} aria-hidden="true" /> Keluar
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </header>
 
@@ -333,25 +409,6 @@ export const AppShell: React.FC<{
                 </button>
               );
             })}
-            <div className="pt-2 mt-2 flex gap-2" style={{ borderTop: "1px solid var(--border-hairline)" }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  setProfileOpen(true);
-                }}
-                className="btn btn-secondary btn-sm flex-1"
-              >
-                <UserCog size={15} aria-hidden="true" /> Profil Saya
-              </button>
-              <button
-                type="button"
-                onClick={logout}
-                className="btn btn-secondary btn-sm flex-1"
-              >
-                <LogOut size={15} aria-hidden="true" /> Keluar ({user?.username})
-              </button>
-            </div>
           </nav>
         )}
 
