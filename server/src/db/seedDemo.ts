@@ -19,6 +19,7 @@ import { createQrisSettlement } from "../modules/qris/qris.service.js";
 import { createRecipeVersion } from "../modules/recipes/recipes.service.js";
 import { closeShift, countShiftCash, openShift } from "../modules/shifts/shifts.service.js";
 import { createAndPostTreasuryTransaction } from "../modules/treasury/treasury.service.js";
+import { OMON_REAL_MENU_ITEMS } from "./omonMenuCatalog.js";
 
 export interface Section11SeedResult {
   alreadySeeded: boolean;
@@ -107,7 +108,8 @@ export async function runSection11DemoScenario(businessDate = "2026-12-15"): Pro
     if (!menuRow) {
       const mIns = await execSql(
         conn,
-        `INSERT INTO menu_items (sku, category_id, name, sale_price, is_active) VALUES ('MNU-NAO-01', ?, 'Nasi Ayam Omon', 25000, 1)`,
+        `INSERT INTO menu_items (sku, category_id, name, description, sale_price, image_url, is_active)
+         VALUES ('MNU-NAO-01', ?, 'Nasi Ayam Omon', 'Menu simulasi standar Bagian 11 (Nasi, Ayam, Bumbu)', 25000, 'menu-images/paket-ayam.jpg', 1)`,
         [mainCat.id]
       );
       menuItemId = String(mIns.insertId);
@@ -124,6 +126,34 @@ export async function runSection11DemoScenario(businessDate = "2026-12-15"): Pro
       });
     } else {
       menuItemId = String(menuRow.id);
+    }
+
+    // Activate recipes for all 47 real OMON OMON Cafe & Resto menu items so they are ready to sell in POS
+    const ingMap: Record<string, string> = {
+      "BHN-AYAM": ayamId,
+      "BHN-BERAS": berasId,
+      "BHN-BUMBU": bumbuId
+    };
+    for (const item of OMON_REAL_MENU_ITEMS) {
+      const row = await queryOne<RowDataPacket>(conn, `SELECT id FROM menu_items WHERE sku = ?`, [item.sku]);
+      if (!row) continue;
+      const existingActive = await queryOne<RowDataPacket>(
+        conn,
+        `SELECT id FROM recipe_versions WHERE menu_item_id = ? AND status = 'ACTIVE' LIMIT 1`,
+        [row.id]
+      );
+      if (!existingActive) {
+        await createRecipeVersion(conn, {
+          menuItemId: String(row.id),
+          effectiveFrom: businessDate,
+          activateImmediately: true,
+          actorId: String(owner.id),
+          lines: item.demoRecipe.map((l) => ({
+            ingredientId: ingMap[l.ingredientSku],
+            qtyBasePerPortion: l.qtyBasePerPortion
+          }))
+        });
+      }
     }
 
     // 1. Opening Capital Cash Rp5.000.000 (D 1101 / K 3101, cash_flow_class = OPENING)

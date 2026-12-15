@@ -2,6 +2,7 @@ import path from "node:path";
 import mysql, { PoolConnection, RowDataPacket } from "mysql2/promise";
 import { env } from "../config/env.js";
 import { hashPassword } from "../utils/crypto.js";
+import { OMON_MENU_CATEGORIES, OMON_REAL_MENU_ITEMS } from "./omonMenuCatalog.js";
 
 export const MASTER_ACCOUNTS: Array<{
   code: string;
@@ -636,18 +637,30 @@ export async function seedMasterWithinConnection(conn: PoolConnection | mysql.Co
     );
   }
 
-  // 9. Menu Categories
-  const categories = [
-    { name: "Makanan Utama", order: 1 },
-    { name: "Minuman", order: 2 },
-    { name: "Pelengkap", order: 3 }
-  ];
-  for (const c of categories) {
+  // 9. Menu Categories & Real OMON OMON Cafe & Resto Menu Items (47 menu)
+  const categoryIds = new Map<string, string>();
+  for (const c of OMON_MENU_CATEGORIES) {
     await conn.query(
       `INSERT INTO menu_categories (name, display_order, is_active)
        VALUES (?, ?, 1)
        ON DUPLICATE KEY UPDATE display_order = VALUES(display_order)`,
-      [c.name, c.order]
+      [c.name, c.displayOrder]
+    );
+    const [catRows] = await conn.query<RowDataPacket[]>("SELECT id FROM menu_categories WHERE name = ?", [c.name]);
+    categoryIds.set(c.name, String(catRows[0].id));
+  }
+
+  for (const item of OMON_REAL_MENU_ITEMS) {
+    const catId = categoryIds.get(item.categoryName)!;
+    await conn.query(
+      `INSERT INTO menu_items (sku, category_id, name, description, sale_price, image_url, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, 1)
+       ON DUPLICATE KEY UPDATE
+         category_id = VALUES(category_id),
+         name = COALESCE(name, VALUES(name)),
+         description = COALESCE(description, VALUES(description)),
+         image_url = COALESCE(image_url, VALUES(image_url))`,
+      [item.sku, catId, item.name, item.description, item.salePrice, item.imageUrl]
     );
   }
 

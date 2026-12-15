@@ -38,7 +38,7 @@ Seluruh tabel menggunakan `ENGINE=InnoDB`, `utf8mb4_0900_ai_ci`, `sql_mode=STRIC
 | `ingredients` | Master bahan baku & batas minimum | `UQ(sku)`, FK `base_unit_id → units` |
 | `ingredient_units` | Faktor konversi satuan beli ke satuan dasar | `UQ(ingredient_id, unit_id)`, `CHECK(factor_to_base > 0)` |
 | `menu_categories` | Kategori menu | `UQ(name)` |
-| `menu_items` | Master menu & harga jual aktif | `UQ(sku)`, `CHECK(sale_price >= 0)` |
+| `menu_items` | Master menu, deskripsi sajian (`description`), tautan foto (`image_url`), & harga jual aktif | `UQ(sku)`, `CHECK(sale_price >= 0)` |
 | `recipe_versions` | Versi resep berperiode efektif tanpa tumpang tindih | `UQ(menu_item_id, version_no)` |
 | `recipe_lines` | Takaran bahan dasar per porsi | `UQ(recipe_version_id, ingredient_id)`, `CHECK(qty_base_per_portion > 0)` |
 | `inventory_balances` | Saldo cepat fisik, reservasi, & nilai stok | `UQ(ingredient_id)`, `CHECK(0 <= reserved_qty <= on_hand_qty AND stock_value >= 0)` |

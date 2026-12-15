@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   CreditCard,
+  Image as ImageIcon,
   Minus,
   Plus,
   Printer,
@@ -12,11 +13,14 @@ import {
   Send,
   ShoppingBag,
   Utensils,
-  Wallet
+  Wallet,
+  ZoomIn,
+  ZoomOut
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { apiFetch, generateIdempotencyKey } from "../lib/api";
 import { formatDateTimeWib, formatRupiah } from "../lib/format";
+import { OMON_POSTER_IMAGE_PATH, resolvePublicAssetUrl } from "../lib/omonMenuCatalog";
 import {
   EmptyState,
   ErrorBanner,
@@ -85,6 +89,8 @@ export const PosPage: React.FC<{ initialOrderId?: string | null }> = ({ initialO
   const [pendingQrisData, setPendingQrisData] = useState<any>(null);
 
   const [receiptModalData, setReceiptModalData] = useState<any>(null);
+  const [posterModalOpen, setPosterModalOpen] = useState(false);
+  const [posterZoomed, setPosterZoomed] = useState(false);
 
   useEffect(() => {
     try {
@@ -138,13 +144,29 @@ export const PosPage: React.FC<{ initialOrderId?: string | null }> = ({ initialO
     loadAll();
   }, [loadAll]);
 
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of menuItems) {
+      counts.set(m.category_id, (counts.get(m.category_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [menuItems]);
+
+  const visibleCategories = useMemo(
+    () => categories.filter((c) => (categoryCounts.get(c.id) ?? 0) > 0 || selectedCat === c.id),
+    [categories, categoryCounts, selectedCat]
+  );
+
   const filteredMenus = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return menuItems.filter((m) => {
       const matchCat = selectedCat === "ALL" || m.category_id === selectedCat;
       const matchSearch =
-        !search.trim() ||
-        m.name.toLowerCase().includes(search.trim().toLowerCase()) ||
-        m.sku.toLowerCase().includes(search.trim().toLowerCase());
+        !q ||
+        String(m.name || "").toLowerCase().includes(q) ||
+        String(m.sku || "").toLowerCase().includes(q) ||
+        String(m.description || "").toLowerCase().includes(q) ||
+        String(m.category_name || "").toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
   }, [menuItems, selectedCat, search]);
@@ -562,39 +584,53 @@ export const PosPage: React.FC<{ initialOrderId?: string | null }> = ({ initialO
         {/* Left: Menu Catalog */}
         <section className="lg:col-span-7 space-y-3 min-w-0">
           <div className="sheet p-3 space-y-3">
-            <div className="relative">
-              <label htmlFor="pos-menu-search" className="field-label">
-                Cari Menu
-              </label>
-              <div className="flex items-center gap-2">
-                <Search size={16} style={{ color: "var(--fg-muted)" }} aria-hidden="true" />
-                <input
-                  id="pos-menu-search"
-                  type="search"
-                  className="field-input"
-                  placeholder="Ketik nama menu atau SKU..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div className="flex-1 min-w-[200px]">
+                <label htmlFor="pos-menu-search" className="field-label">
+                  Cari Menu ({filteredMenus.length} dari {menuItems.length} menu)
+                </label>
+                <div className="flex items-center gap-2">
+                  <Search size={16} style={{ color: "var(--fg-muted)" }} aria-hidden="true" />
+                  <input
+                    id="pos-menu-search"
+                    type="search"
+                    className="field-input"
+                    placeholder="Ketik nama menu, kategori, deskripsi, atau SKU..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
               </div>
+              <button
+                id="btn-pos-menu-poster"
+                type="button"
+                className="btn btn-secondary btn-sm shrink-0"
+                style={{ minHeight: "44px" }}
+                onClick={() => {
+                  setPosterZoomed(false);
+                  setPosterModalOpen(true);
+                }}
+              >
+                <ImageIcon size={15} aria-hidden="true" /> Poster Menu Asli
+              </button>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5" aria-label="Filter kategori menu">
               <button
                 type="button"
                 className={`btn btn-sm ${selectedCat === "ALL" ? "btn-primary" : "btn-secondary"}`}
                 onClick={() => setSelectedCat("ALL")}
               >
-                Semua Kategori
+                Semua ({menuItems.length})
               </button>
-              {categories.map((cat) => (
+              {visibleCategories.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
                   className={`btn btn-sm ${selectedCat === cat.id ? "btn-primary" : "btn-secondary"}`}
                   onClick={() => setSelectedCat(cat.id)}
                 >
-                  {cat.name}
+                  {cat.name} ({categoryCounts.get(cat.id) ?? 0})
                 </button>
               ))}
             </div>
@@ -610,6 +646,7 @@ export const PosPage: React.FC<{ initialOrderId?: string | null }> = ({ initialO
               {filteredMenus.map((menu) => {
                 const avail = Number(menu.available_portions ?? 0);
                 const disabled = !menu.active_recipe_id || avail <= 0;
+                const thumbUrl = resolvePublicAssetUrl(menu.image_url);
                 return (
                   <button
                     key={menu.id}
@@ -617,26 +654,67 @@ export const PosPage: React.FC<{ initialOrderId?: string | null }> = ({ initialO
                     type="button"
                     disabled={disabled}
                     onClick={() => addToCart(menu)}
-                    className="sheet p-3.5 text-left flex flex-col justify-between gap-2 transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-55"
-                    style={{ minHeight: "108px" }}
+                    className="sheet p-0 overflow-hidden text-left flex flex-col justify-between transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-55"
                   >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-bold text-sm leading-snug">{menu.name}</span>
-                        <span className={`badge ${avail > 5 ? "badge-green" : avail > 0 ? "badge-warm" : "badge-danger"}`}>
-                          {menu.active_recipe_id ? `${avail} porsi` : "Tanpa Resep"}
-                        </span>
+                    <div className="w-full">
+                      <div
+                        className="w-full overflow-hidden flex items-center justify-center"
+                        style={{
+                          height: "112px",
+                          backgroundColor: "var(--bg-subtle)",
+                          borderBottom: "1px solid var(--border-hairline)"
+                        }}
+                      >
+                        {thumbUrl ? (
+                          <img
+                            src={thumbUrl}
+                            alt={menu.name}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div
+                            className="flex flex-col items-center justify-center gap-1"
+                            style={{ color: "var(--fg-muted)" }}
+                          >
+                            <Utensils size={22} aria-hidden="true" />
+                            <span className="text-[11px] font-medium">{menu.category_name}</span>
+                          </div>
+                        )}
                       </div>
-                      <div className="text-xs mt-0.5" style={{ color: "var(--fg-muted)" }}>
-                        {menu.category_name} · {menu.sku}
+
+                      <div className="p-3 pb-2.5 space-y-1.5">
+                        <div className="font-bold text-sm leading-snug">{menu.name}</div>
+                        {menu.description && (
+                          <p
+                            className="text-xs leading-relaxed m-0 line-clamp-2"
+                            style={{ color: "var(--fg-secondary)" }}
+                          >
+                            {menu.description}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                          <span className="text-[11px] mono" style={{ color: "var(--fg-muted)" }}>
+                            {menu.category_name} · {menu.sku}
+                          </span>
+                          <span
+                            className={`badge shrink-0 ${avail > 5 ? "badge-green" : avail > 0 ? "badge-warm" : "badge-danger"}`}
+                          >
+                            {menu.active_recipe_id ? `${avail} porsi` : "Tanpa Resep"}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between pt-2" style={{ borderTop: "1px solid var(--border-hairline)" }}>
+
+                    <div
+                      className="w-full px-3 py-2.5 flex items-center justify-between"
+                      style={{ borderTop: "1px solid var(--border-hairline)" }}
+                    >
                       <span className="font-extrabold mono text-base" style={{ color: "var(--accent)" }}>
                         {formatRupiah(menu.sale_price)}
                       </span>
                       <span className="text-xs font-semibold" style={{ color: "var(--warm)" }}>
-                        + Tambah
+                        {disabled ? "Habis" : "+ Tambah"}
                       </span>
                     </div>
                   </button>
@@ -1227,6 +1305,62 @@ export const PosPage: React.FC<{ initialOrderId?: string | null }> = ({ initialO
             reprinting={busyAction === "reprint"}
           />
         )}
+      </Modal>
+
+      {/* Modal: Poster Menu Asli */}
+      <Modal
+        open={posterModalOpen}
+        title="Poster Menu Asli — OMON OMON Cafe & Resto"
+        onClose={() => {
+          setPosterModalOpen(false);
+          setPosterZoomed(false);
+        }}
+        maxWidth={posterZoomed ? "1040px" : "680px"}
+      >
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs m-0" style={{ color: "var(--fg-secondary)" }}>
+              Klik gambar atau tombol zoom untuk memeriksa detail harga dan isi paket pada poster menu asli.
+            </p>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setPosterZoomed((z) => !z)}
+            >
+              {posterZoomed ? (
+                <>
+                  <ZoomOut size={14} aria-hidden="true" /> Perkecil
+                </>
+              ) : (
+                <>
+                  <ZoomIn size={14} aria-hidden="true" /> Perbesar Poster
+                </>
+              )}
+            </button>
+          </div>
+          <div
+            className="overflow-auto rounded-lg"
+            style={{
+              maxHeight: "72vh",
+              border: "1px solid var(--border-hairline)",
+              backgroundColor: "var(--bg-subtle)"
+            }}
+          >
+            <img
+              id="pos-poster-image"
+              src={resolvePublicAssetUrl(OMON_POSTER_IMAGE_PATH) || ""}
+              alt="Poster Daftar Menu Asli OMON OMON Cafe & Resto"
+              onClick={() => setPosterZoomed((z) => !z)}
+              style={{
+                width: posterZoomed ? "135%" : "100%",
+                maxWidth: posterZoomed ? "none" : "100%",
+                height: "auto",
+                display: "block",
+                cursor: posterZoomed ? "zoom-out" : "zoom-in"
+              }}
+            />
+          </div>
+        </div>
       </Modal>
     </div>
   );

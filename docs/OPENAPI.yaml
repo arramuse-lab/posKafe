@@ -139,8 +139,10 @@ paths:
     get: { summary: Daftar kategori menu, responses: { '200': { description: OK } } }
     post: { summary: Tambah kategori menu, responses: { '201': { description: Created } } }
   /menu-items:
-    get: { summary: Daftar menu beserta porsi tersedia dari bahan pembatas, responses: { '200': { description: OK } } }
-    post: { summary: Tambah menu (catalog.manage), responses: { '201': { description: Created } } }
+    get: { summary: Daftar menu beserta foto, deskripsi, estimasi HPP & porsi tersedia dari bahan pembatas, responses: { '200': { description: OK } } }
+    post: { summary: Tambah menu beserta deskripsi & foto (catalog.manage), responses: { '201': { description: Created } } }
+  /menu-items/{id}:
+    put: { summary: Ubah detail menu, harga jual, deskripsi, foto & status aktif (catalog.manage), responses: { '200': { description: OK } } }
   /menu-items/{id}/recipes:
     post: { summary: Buat versi resep baru (recipes.manage), responses: { '201': { description: Created } } }
   /recipes/{id}/activate:
