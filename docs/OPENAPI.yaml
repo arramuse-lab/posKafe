@@ -1,0 +1,256 @@
+openapi: 3.1.0
+info:
+  title: Omon Omon POS REST API
+  version: 1.0.0
+  description: >
+    REST API modular untuk operasional kasir, dapur (SSE), persediaan resep perpetual (WAC),
+    pembayaran tunai & QRIS simulasi, pembelian, beban, akuntansi pembukuan berpasangan, serta
+    pelaporan & rekonsiliasi otomatis. Nominal moneter dan ID BIGINT selalu dikirim sebagai string.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: omon_sid
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Kunci unik klien untuk mencegah duplikasi transaksi saat koneksi ulang (409 jika payload berbeda).
+      schema:
+        type: string
+        maxLength: 128
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: STOCK_INSUFFICIENT
+            message:
+              type: string
+            details:
+              type: object
+            request_id:
+              type: string
+  responses:
+    Forbidden:
+      description: Akses ditolak (RBAC atau self-approval)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Konflik status, versi baris, periode terkunci, atau idempotensi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unprocessable:
+      description: Input tidak valid atau aturan bisnis (mis. STOCK_INSUFFICIENT) tidak terpenuhi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+security:
+  - sessionCookie: []
+    csrfToken: []
+paths:
+  /health:
+    get:
+      summary: Pemeriksaan kesehatan aplikasi & koneksi MySQL (tanpa data sensitif)
+      security: []
+      responses:
+        '200': { description: OK }
+  /auth/login:
+    post:
+      summary: Masuk sesi server HttpOnly + terima CSRF token
+      security: []
+      responses:
+        '200': { description: Berhasil masuk }
+        '401': { description: Kredensial salah }
+        '429': { description: Rate limit percobaan masuk }
+  /auth/logout:
+    post:
+      summary: Cabut sesi aktif
+      responses:
+        '200': { description: Berhasil keluar }
+  /auth/me:
+    get:
+      summary: Ambil profil pengguna, peran, izin & CSRF token aktif
+      responses:
+        '200': { description: Profil sesi }
+  /users:
+    get: { summary: Daftar pengguna & peran (izin users.view), responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden' } } }
+    post: { summary: Tambah pengguna baru (izin users.manage), responses: { '201': { description: Created } } }
+  /roles:
+    get: { summary: Daftar peran & izin (izin users.view), responses: { '200': { description: OK } } }
+  /permissions:
+    get: { summary: Katalog izin sistem, responses: { '200': { description: OK } } }
+  /shifts/open:
+    post:
+      summary: Buka sif kasir (tidak membuat jurnal modal/penjualan baru)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: Sif dibuka }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /shifts/current:
+    get: { summary: Ambil sif aktif beserta ringkasan kas laci, responses: { '200': { description: OK } } }
+  /shifts/{id}/count:
+    post: { summary: Masukkan kas fisik (blind count) & ajukan persetujuan jika ada selisih, responses: { '200': { description: OK } } }
+  /shifts/{id}/close:
+    post: { summary: Kunci sif setelah verifikasi kas fisik, pesanan terbuka & QRIS tertunda, responses: { '200': { description: OK } } }
+  /shifts/{id}/reconciliation:
+    get: { summary: Rincian rekonsiliasi sif kasir, responses: { '200': { description: OK } } }
+  /tables:
+    get: { summary: Daftar meja & status tagihan terbuka, responses: { '200': { description: OK } } }
+    post: { summary: Tambah meja (settings.manage), responses: { '201': { description: Created } } }
+  /menu-categories:
+    get: { summary: Daftar kategori menu, responses: { '200': { description: OK } } }
+    post: { summary: Tambah kategori menu, responses: { '201': { description: Created } } }
+  /menu-items:
+    get: { summary: Daftar menu beserta porsi tersedia dari bahan pembatas, responses: { '200': { description: OK } } }
+    post: { summary: Tambah menu (catalog.manage), responses: { '201': { description: Created } } }
+  /menu-items/{id}/recipes:
+    post: { summary: Buat versi resep baru (recipes.manage), responses: { '201': { description: Created } } }
+  /recipes/{id}/activate:
+    post: { summary: Aktifkan versi resep tanpa tumpang tindih tanggal efektif, responses: { '200': { description: OK } } }
+  /menu-items/{id}/availability:
+    get: { summary: Hitung porsi maksimum & bahan pembatas menu, responses: { '200': { description: OK } } }
+  /orders:
+    get: { summary: Daftar pesanan, responses: { '200': { description: OK } } }
+    post:
+      summary: Buat pesanan baru (mencegah 2 pesanan dine-in aktif pada 1 meja)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '201': { description: Created }, '409': { $ref: '#/components/responses/Conflict' } }
+  /orders/{id}:
+    get: { summary: Rincian pesanan, tiket, penyerahan, pembayaran & struk, responses: { '200': { description: OK } } }
+  /orders/{id}/items:
+    post: { summary: Tambah item draf ke pesanan, responses: { '201': { description: Created } } }
+  /orders/{id}/send-to-kitchen:
+    post:
+      summary: Kunci saldo bahan, buat reservasi stok & kirim tiket ke dapur (SSE)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: Tiket dapur dibuat }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /orders/{id}/fulfillments:
+    post:
+      summary: Konfirmasi porsi tersaji — konsumsi stok WAC & posting jurnal majemuk Penjualan+HPP
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: Penyerahan tercatat }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /orders/{id}/cancellations:
+    post: { summary: Batalkan porsi belum tersaji (lepas reservasi atau bukukan WASTE berizin), responses: { '201': { description: Created } } }
+  /orders/{id}/close:
+    post: { summary: Tutup pesanan lunas & terbitkan tepat satu struk unik, responses: { '200': { description: OK } } }
+  /kitchen/tickets:
+    get: { summary: Antrean tiket dapur aktif, responses: { '200': { description: OK } } }
+  /kitchen/stream:
+    get: { summary: Server-Sent Events (SSE) pembaruan real-time dapur, responses: { '200': { description: text/event-stream } } }
+  /kitchen/tickets/{id}/start:
+    post: { summary: Mulai proses masak tiket (IN_PROGRESS), responses: { '200': { description: OK } } }
+  /kitchen/tickets/{id}/ready:
+    post: { summary: Tandai tiket siap saji (READY), responses: { '200': { description: OK } } }
+  /orders/{id}/payments:
+    post:
+      summary: Terima pembayaran Tunai (posting langsung) atau inisiasi QRIS (MENUNGGU)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '201': { description: Created }, '409': { $ref: '#/components/responses/Conflict' } }
+  /payments/{id}/verify:
+    post: { summary: Verifikasi status QRIS tertunda dengan bukti referensi merchant unik, responses: { '200': { description: OK } } }
+  /webhooks/qris/{provider}:
+    post:
+      summary: Penerima webhook QRIS terverifikasi HMAC-SHA256 & idempoten
+      security: []
+      responses: { '200': { description: Diproses / deduplikasi / masuk antrean rekonsiliasi }, '401': { description: Signature tidak valid } }
+  /receipts/{id}/reprint:
+    post: { summary: Cetak ulang struk bertanda SALINAN tanpa membuat transaksi baru, responses: { '200': { description: OK } } }
+  /refunds:
+    post: { summary: Pengembalian dana berizin maker-checker (Kas, Bank, atau Pengurangan Piutang QRIS), responses: { '201': { description: Created } } }
+  /qris/outstanding:
+    get: { summary: Daftar piutang QRIS belum cair, responses: { '200': { description: OK } } }
+  /qris/settlements:
+    post: { summary: Buat & posting pencairan QRIS (multi-pembayaran & parsial), responses: { '201': { description: Created }, '409': { $ref: '#/components/responses/Conflict' } } }
+  /bank-statements/import:
+    post: { summary: Impor mutasi rekening bank, responses: { '201': { description: Created } } }
+  /bank-matches:
+    post: { summary: Cocokkan mutasi bank dengan baris jurnal, responses: { '201': { description: Created } } }
+  /inventory/balances:
+    get: { summary: Saldo fisik, reservasi, tersedia, dan WAC bahan, responses: { '200': { description: OK } } }
+  /inventory/movements:
+    get: { summary: Kartu stok (riwayat mutasi persediaan), responses: { '200': { description: OK } } }
+  /stock-counts:
+    post: { summary: Buat draf stok opname dengan waktu potong & versi saldo, responses: { '201': { description: Created } } }
+  /stock-counts/{id}/post:
+    post: { summary: Posting hasil opname berizin (tolak jika ada mutasi setelah waktu potong), responses: { '200': { description: OK }, '409': { $ref: '#/components/responses/Conflict' } } }
+  /stock-adjustments:
+    post: { summary: Posting bahan rusak / selisih stok berizin, responses: { '201': { description: Created } } }
+  /purchases:
+    post: { summary: Catat & posting faktur pembelian + penerimaan bahan, responses: { '201': { description: Created } } }
+  /expenses:
+    post: { summary: Catat & posting beban operasional / dibayar di muka / peralatan, responses: { '201': { description: Created } } }
+  /payable-payments:
+    post: { summary: Pelunasan utang pemasok atau utang beban teralokasi per dokumen, responses: { '201': { description: Created } } }
+  /treasury-transactions:
+    post: { summary: Modal, penarikan pemilik, transfer kas ke bank, selisih kas, responses: { '201': { description: Created } } }
+  /manual-adjustments:
+    post: { summary: Ajukan jurnal penyesuaian manual maker-checker, responses: { '201': { description: Created } } }
+  /journals:
+    get: { summary: Daftar jurnal umum POSTED beserta baris & tautan sumber, responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden' } } }
+  /journals/{id}/reverse:
+    post: { summary: Buat jurnal pembalik berizin (jurnal asli tidak dihapus), responses: { '201': { description: Created } } }
+  /approvals:
+    get: { summary: Antrean persetujuan maker-checker, responses: { '200': { description: OK } } }
+  /approvals/{id}/approve:
+    post: { summary: Setujui permintaan (menolak self-approval), responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden' } } }
+  /approvals/{id}/reject:
+    post: { summary: Tolak permintaan, responses: { '200': { description: OK } } }
+  /audit-logs:
+    get: { summary: Jejak audit imutabel sistem, responses: { '200': { description: OK } } }
+  /periods/{id}/close:
+    post: { summary: Kunci periode akuntansi setelah verifikasi keseimbangan, responses: { '200': { description: OK } } }
+  /periods/{id}/reopen:
+    post: { summary: Buka kembali periode terkunci dengan persetujuan & alasan, responses: { '200': { description: OK } } }
+  /reports/{name}:
+    get:
+      summary: Ambil laporan keuangan/operasional (dashboard, sales, cogs-margin, purchases-payables, inventory, general-ledger, trial-balance, profit-loss, balance-sheet, cash-flow, qris-reconciliation, reconciliation)
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+        - name: as_of
+          in: query
+          schema: { type: string, format: date }
+      responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /reports/{name}/export:
+    get:
+      summary: Ekspor laporan ke PDF A4 atau XLSX (nominal tersimpan sebagai angka)
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+        - name: format
+          in: query
+          required: true
+          schema: { type: string, enum: [pdf, xlsx] }
+      responses: { '200': { description: Berkas unduhan PDF atau XLSX } }

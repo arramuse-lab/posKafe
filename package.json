@@ -1,0 +1,32 @@
+{
+  "name": "omon-omon-pos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Omon Omon POS — Aplikasi web POS restoran, persediaan resep perpetual, dapur real-time, dan akuntansi pembukuan berpasangan",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c green,yellow \"npm --workspace server run dev\" \"npm --workspace client run dev\"",
+    "build": "npm --workspace client run build && npm --workspace server run build",
+    "start": "npm --workspace server run start",
+    "typecheck": "npm --workspace server run typecheck && npm --workspace client run typecheck",
+    "lint": "npm --workspace server run lint && npm --workspace client run lint",
+    "db:migrate": "npm --workspace server run db:migrate",
+    "db:migrate:test": "npm --workspace server run db:migrate:test",
+    "db:seed:master": "npm --workspace server run db:seed:master",
+    "db:seed:demo": "npm --workspace server run db:seed:demo",
+    "test:unit": "npm --workspace server run test:unit",
+    "test:integration": "npm --workspace server run test:integration",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:e2e": "playwright test --config=e2e/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1",
+    "concurrently": "^9.1.2"
+  }
+}
