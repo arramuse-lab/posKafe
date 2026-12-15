@@ -128,7 +128,7 @@ export const DashboardPage: React.FC<{
 
           {/* Primary KPI Matrix (shared hairline grid, escapes card prison) */}
           <section className="sheet overflow-hidden" aria-label="Indikator kinerja utama">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#ded5c5]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)]">
               <div className="p-4">
                 <div className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
                   Penjualan Bersih (Omzet)
@@ -185,7 +185,7 @@ export const DashboardPage: React.FC<{
             </div>
 
             <div
-              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-[#ded5c5]"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-[var(--border-hairline)]"
               style={{ borderTop: "1px solid var(--border-hairline)", backgroundColor: "var(--bg-subtle)" }}
             >
               {[
@@ -200,7 +200,7 @@ export const DashboardPage: React.FC<{
                   key={idx}
                   type="button"
                   onClick={() => onNavigate(item.target, item.sub)}
-                  className="p-3.5 text-left hover:bg-[#eae2d3] transition-colors"
+                  className="p-3.5 text-left hover:bg-[var(--bg-hover)] transition-colors"
                 >
                   <div className="text-[11px] font-bold uppercase" style={{ color: "var(--fg-muted)" }}>
                     {item.label}

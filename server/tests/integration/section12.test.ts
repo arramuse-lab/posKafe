@@ -941,4 +941,115 @@ describe("Section 12 — Uji Kasus Batas, Concurrency, Kegagalan, Keamanan & Pem
       `docker exec omon_omon_mysql mysql -uroot -pomon_root_dev_change_me -e "DROP DATABASE IF EXISTS omon_omon_restore_check;"`
     );
   });
+
+  it("23. Aktivasi/nonaktif user mencabut sesi, menolak login 403 USER_INACTIVE, mencegah lockout admin terakhir, serta Profile User Editor menyimpan detail karyawan & tugas", async () => {
+    const { agent: ownerAgent, csrf: ownerCsrf } = await loginAs(app, "pemilik");
+    const { agent: kasirAgent } = await loginAs(app, "kasir1");
+
+    const usersRes = await ownerAgent.get("/api/v1/users");
+    expect(usersRes.status).toBe(200);
+    const kasir = usersRes.body.data.find((u: any) => u.username === "kasir1");
+    const pemilik = usersRes.body.data.find((u: any) => u.username === "pemilik");
+    const admin = usersRes.body.data.find((u: any) => u.username === "admin");
+    const dapur = usersRes.body.data.find((u: any) => u.username === "dapur1");
+    expect(kasir.employee_code).toBe("EMP-004");
+
+    // Self-deactivation must be rejected
+    const selfDeact = await ownerAgent
+      .patch(`/api/v1/users/${pemilik.id}/status`)
+      .set("X-CSRF-Token", ownerCsrf)
+      .send({ is_active: false, reason: "Uji blokir nonaktif diri sendiri" });
+    expect(selfDeact.status).toBe(422);
+    expect(selfDeact.body.error.code).toBe("SELF_DEACTIVATE_FORBIDDEN");
+
+    // Deactivating kasir1 succeeds & revokes existing session
+    const deactKasir = await ownerAgent
+      .patch(`/api/v1/users/${kasir.id}/status`)
+      .set("X-CSRF-Token", ownerCsrf)
+      .send({ is_active: false, reason: "Karyawan sedang cuti" });
+    expect(deactKasir.status).toBe(200);
+    expect(deactKasir.body.data.is_active).toBe(false);
+
+    // Existing kasir1 session is immediately invalidated
+    const revokedMe = await kasirAgent.get("/api/v1/auth/me");
+    expect(revokedMe.status).toBe(401);
+
+    // New login attempt by deactivated kasir1 returns 403 USER_INACTIVE
+    const blockedLogin = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ username: "kasir1", password: DEFAULT_DEMO_PASSWORD });
+    expect(blockedLogin.status).toBe(403);
+    expect(blockedLogin.body.error.code).toBe("USER_INACTIVE");
+
+    // Reactivate kasir1 -> login succeeds again
+    const reactKasir = await ownerAgent
+      .patch(`/api/v1/users/${kasir.id}/status`)
+      .set("X-CSRF-Token", ownerCsrf)
+      .send({ is_active: true, reason: "Karyawan masuk kembali" });
+    expect(reactKasir.status).toBe(200);
+    expect(reactKasir.body.data.is_active).toBe(true);
+    const { agent: kasirAgent2, csrf: kasirCsrf2 } = await loginAs(app, "kasir1");
+
+    // Self-profile update works for kasir1
+    const selfProf = await kasirAgent2
+      .put("/api/v1/auth/profile")
+      .set("X-CSRF-Token", kasirCsrf2)
+      .send({
+        full_name: "Sari Dewi Putri",
+        phone: "0812-9999-8888",
+        work_schedule: "Sif Pagi (08:00-16:00)"
+      });
+    expect(selfProf.status).toBe(200);
+    expect(selfProf.body.data.full_name).toBe("Sari Dewi Putri");
+    expect(selfProf.body.data.phone).toBe("0812-9999-8888");
+
+    // Deactivating admin is allowed while pemilik is active, then stripping pemilik's manage role is blocked
+    const deactAdmin = await ownerAgent
+      .patch(`/api/v1/users/${admin.id}/status`)
+      .set("X-CSRF-Token", ownerCsrf)
+      .send({ is_active: false, reason: "Uji nonaktif admin sementara" });
+    expect(deactAdmin.status).toBe(200);
+
+    const rolesRes = await ownerAgent.get("/api/v1/roles");
+    const cashierRole = rolesRes.body.data.find((r: any) => r.code === "CASHIER");
+    const kitchenRole = rolesRes.body.data.find((r: any) => r.code === "KITCHEN");
+
+    const stripLastAdmin = await ownerAgent
+      .put(`/api/v1/users/${pemilik.id}`)
+      .set("X-CSRF-Token", ownerCsrf)
+      .send({
+        full_name: pemilik.full_name,
+        username: pemilik.username,
+        is_active: true,
+        role_ids: [cashierRole.id],
+        reason: "Uji cegah lockout pengelola terakhir"
+      });
+    expect(stripLastAdmin.status).toBe(422);
+    expect(stripLastAdmin.body.error.code).toBe("LAST_ADMIN_PROTECTED");
+
+    // Profile User Editor updates dapur1 employee profile, duty summary, and multi-role assignment
+    const editDapur = await ownerAgent
+      .put(`/api/v1/users/${dapur.id}`)
+      .set("X-CSRF-Token", ownerCsrf)
+      .send({
+        employee_code: dapur.employee_code,
+        full_name: "Joko Susilo Chef",
+        username: "dapur1",
+        phone: "0813-7777-6666",
+        job_title: "Executive Kitchen Lead",
+        department: "Dapur",
+        work_schedule: "Sif Pagi (07:00-15:00)",
+        employment_status: "TETAP",
+        duty_summary: "Memimpin antrean KDS, menjaga standar resep, dan membantu kasir saat jam sibuk.",
+        is_active: true,
+        role_ids: [kitchenRole.id, cashierRole.id],
+        row_version: dapur.row_version,
+        reason: "Pembaruan detail karyawan dan tambahan tugas kasir cadangan"
+      });
+    expect(editDapur.status).toBe(200);
+    expect(editDapur.body.data.full_name).toBe("Joko Susilo Chef");
+    expect(editDapur.body.data.job_title).toBe("Executive Kitchen Lead");
+    expect(editDapur.body.data.roles.map((r: any) => r.code).sort()).toEqual(["CASHIER", "KITCHEN"]);
+    expect(editDapur.body.data.duty_summary).toContain("membantu kasir");
+  });
 });

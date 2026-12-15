@@ -72,6 +72,12 @@ paths:
       security: []
       responses:
         '200': { description: OK }
+  /auth/demo-accounts:
+    get:
+      summary: Direktori status akun demo (hanya non-produksi / mode demo statis)
+      security: []
+      responses:
+        '200': { description: Daftar akun beserta status aktif/nonaktif }
   /auth/login:
     post:
       summary: Masuk sesi server HttpOnly + terima CSRF token
@@ -79,6 +85,7 @@ paths:
       responses:
         '200': { description: Berhasil masuk }
         '401': { description: Kredensial salah }
+        '403': { description: Akun sedang dinonaktifkan (USER_INACTIVE) }
         '429': { description: Rate limit percobaan masuk }
   /auth/logout:
     post:
@@ -87,14 +94,27 @@ paths:
         '200': { description: Berhasil keluar }
   /auth/me:
     get:
-      summary: Ambil profil pengguna, peran, izin & CSRF token aktif
+      summary: Ambil profil karyawan, peran, tugas, izin & CSRF token aktif
       responses:
         '200': { description: Profil sesi }
+  /auth/profile:
+    put:
+      summary: Perbarui profil pribadi dan kata sandi pengguna yang sedang masuk
+      responses:
+        '200': { description: Profil pribadi diperbarui }
   /users:
-    get: { summary: Daftar pengguna & peran (izin users.view), responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden' } } }
-    post: { summary: Tambah pengguna baru (izin users.manage), responses: { '201': { description: Created } } }
+    get: { summary: Daftar karyawan, profil, tugas, status aktif & peran (izin users.view), responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden' } } }
+    post: { summary: Tambah karyawan & akun pengguna baru (izin users.manage), responses: { '201': { description: Created } } }
+  /users/{id}:
+    put: { summary: Profile User Editor — ubah detail karyawan, username, sandi, peran, tugas & status aktif (izin users.manage), responses: { '200': { description: Profil pengguna diperbarui } } }
+  /users/{id}/status:
+    patch: { summary: Aktifkan atau nonaktifkan akun pengguna dan cabut sesi aktif (izin users.manage), responses: { '200': { description: Status akun diperbarui } } }
+  /users/{id}/roles:
+    put: { summary: Ubah peran & status pengguna (izin users.manage), responses: { '200': { description: OK } } }
   /roles:
     get: { summary: Daftar peran & izin (izin users.view), responses: { '200': { description: OK } } }
+  /roles/{id}/permissions:
+    put: { summary: Ubah matriks izin pada peran tertentu (izin users.manage), responses: { '200': { description: OK } } }
   /permissions:
     get: { summary: Katalog izin sistem, responses: { '200': { description: OK } } }
   /shifts/open:

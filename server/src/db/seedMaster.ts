@@ -269,15 +269,152 @@ export const ROLE_PERMISSION_MAP: Record<string, { name: string; description: st
   }
 };
 
-export const DEMO_USERS = [
-  { username: "pemilik", fullName: "Budi Santoso (Pemilik - Contoh)", email: "pemilik@omon-omon.local", role: "OWNER" },
-  { username: "admin", fullName: "Rina Wijaya (Admin - Contoh)", email: "admin@omon-omon.local", role: "ADMIN" },
-  { username: "manajer", fullName: "Dedi Kurniawan (Manajer - Contoh)", email: "manajer@omon-omon.local", role: "MANAGER" },
-  { username: "kasir1", fullName: "Sari Dewi (Kasir 1 - Contoh)", email: "kasir1@omon-omon.local", role: "CASHIER" },
-  { username: "kasir2", fullName: "Andi Pratama (Kasir 2 - Contoh)", email: "kasir2@omon-omon.local", role: "CASHIER" },
-  { username: "dapur1", fullName: "Joko Susilo (Kepala Dapur - Contoh)", email: "dapur1@omon-omon.local", role: "KITCHEN" },
-  { username: "gudang1", fullName: "Hendra Gunawan (Gudang - Contoh)", email: "gudang1@omon-omon.local", role: "WAREHOUSE" },
-  { username: "keuangan1", fullName: "Lestari Putri (Keuangan - Contoh)", email: "keuangan1@omon-omon.local", role: "FINANCE" }
+export interface SeedDemoUser {
+  employeeCode: string;
+  username: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  jobTitle: string;
+  department: string;
+  workSchedule: string;
+  employmentStatus: "TETAP" | "KONTRAK" | "PARUH_WAKTU" | "MAGANG";
+  hireDate: string;
+  address: string;
+  dutySummary: string;
+  notes: string;
+  role: string;
+}
+
+export const DEMO_USERS: SeedDemoUser[] = [
+  {
+    employeeCode: "EMP-001",
+    username: "pemilik",
+    fullName: "Budi Santoso",
+    email: "pemilik@omon-omon.local",
+    phone: "0811-1000-0001",
+    jobTitle: "Pemilik Restoran",
+    department: "Manajemen",
+    workSchedule: "Fleksibel",
+    employmentStatus: "TETAP",
+    hireDate: "2024-01-10",
+    address: "Kebayoran Baru, Jakarta Selatan",
+    dutySummary: "Semua akses operasional, tinjauan dashboard, persetujuan strategis, kunci periode, dan seluruh laporan keuangan.",
+    notes: "Pemilik usaha dan penanggung jawab utama kebijakan restoran.",
+    role: "OWNER"
+  },
+  {
+    employeeCode: "EMP-002",
+    username: "admin",
+    fullName: "Rina Wijaya",
+    email: "admin@omon-omon.local",
+    phone: "0811-1000-0002",
+    jobTitle: "Administrator Sistem",
+    department: "TI & Sistem",
+    workSchedule: "Reguler (09:00-17:00)",
+    employmentStatus: "TETAP",
+    hireDate: "2024-02-01",
+    address: "Tebet, Jakarta Selatan",
+    dutySummary: "Pengelolaan akun karyawan, status aktif/nonaktif pengguna, peran dan izin akses, pengaturan meja, serta perangkat kasir.",
+    notes: "Penanggung jawab konfigurasi teknis dan pemeliharaan akun.",
+    role: "ADMIN"
+  },
+  {
+    employeeCode: "EMP-003",
+    username: "manajer",
+    fullName: "Dedi Kurniawan",
+    email: "manajer@omon-omon.local",
+    phone: "0811-1000-0003",
+    jobTitle: "Manajer Operasional",
+    department: "Operasional",
+    workSchedule: "Sif Penuh (09:00-18:00)",
+    employmentStatus: "TETAP",
+    hireDate: "2024-02-15",
+    address: "Mampang Prapatan, Jakarta Selatan",
+    dutySummary: "Pengelolaan katalog menu, harga jual, versi resep aktif, serta persetujuan diskon, pembatalan, dan selisih kas/stok.",
+    notes: "Pengawas layanan harian dan pemeriksa (checker) persetujuan operasional.",
+    role: "MANAGER"
+  },
+  {
+    employeeCode: "EMP-004",
+    username: "kasir1",
+    fullName: "Sari Dewi",
+    email: "kasir1@omon-omon.local",
+    phone: "0811-1000-0004",
+    jobTitle: "Kasir Utama",
+    department: "Kasir & Layanan",
+    workSchedule: "Sif Pagi (08:00-16:00)",
+    employmentStatus: "TETAP",
+    hireDate: "2024-03-01",
+    address: "Pancoran, Jakarta Selatan",
+    dutySummary: "Buka dan tutup sif kasir, catat pesanan makan di tempat atau bungkus, terima pembayaran tunai dan QRIS, serta cetak struk.",
+    notes: "Penanggung jawab laci kasir utama sif pagi.",
+    role: "CASHIER"
+  },
+  {
+    employeeCode: "EMP-005",
+    username: "kasir2",
+    fullName: "Andi Pratama",
+    email: "kasir2@omon-omon.local",
+    phone: "0811-1000-0005",
+    jobTitle: "Kasir Sif Sore",
+    department: "Kasir & Layanan",
+    workSchedule: "Sif Sore (15:00-23:00)",
+    employmentStatus: "KONTRAK",
+    hireDate: "2024-06-01",
+    address: "Pasar Minggu, Jakarta Selatan",
+    dutySummary: "Operasional kasir sif sore, pencatatan pesanan pelanggan, penerimaan tunai dan QRIS, serta hitung fisik kas akhir sif.",
+    notes: "Kasir cadangan dan operasional sif malam.",
+    role: "CASHIER"
+  },
+  {
+    employeeCode: "EMP-006",
+    username: "dapur1",
+    fullName: "Joko Susilo",
+    email: "dapur1@omon-omon.local",
+    phone: "0811-1000-0006",
+    jobTitle: "Kepala Dapur",
+    department: "Dapur",
+    workSchedule: "Sif Pagi (07:30-16:00)",
+    employmentStatus: "TETAP",
+    hireDate: "2024-03-10",
+    address: "Cilandak, Jakarta Selatan",
+    dutySummary: "Pantau antrean tiket dapur secara langsung, ubah status masak dari antre ke diproses hingga siap saji, dan cek takaran resep.",
+    notes: "Koordinator produksi dapur dan kontrol kualitas hidangan.",
+    role: "KITCHEN"
+  },
+  {
+    employeeCode: "EMP-007",
+    username: "gudang1",
+    fullName: "Hendra Gunawan",
+    email: "gudang1@omon-omon.local",
+    phone: "0811-1000-0007",
+    jobTitle: "Staf Gudang & Pembelian",
+    department: "Gudang & Pembelian",
+    workSchedule: "Reguler (07:00-15:00)",
+    employmentStatus: "TETAP",
+    hireDate: "2024-04-01",
+    address: "Jagakarsa, Jakarta Selatan",
+    dutySummary: "Pengelolaan stok bahan baku dan pemasok, pencatatan faktur pembelian (PO), pelaksanaan stok opname, dan pengajuan bahan rusak.",
+    notes: "Penanggung jawab penerimaan barang pagi dari pemasok.",
+    role: "WAREHOUSE"
+  },
+  {
+    employeeCode: "EMP-008",
+    username: "keuangan1",
+    fullName: "Lestari Putri",
+    email: "keuangan1@omon-omon.local",
+    phone: "0811-1000-0008",
+    jobTitle: "Staf Keuangan & Akuntansi",
+    department: "Keuangan",
+    workSchedule: "Reguler (09:00-17:00)",
+    employmentStatus: "TETAP",
+    hireDate: "2024-04-15",
+    address: "Setiabudi, Jakarta Selatan",
+    dutySummary: "Pencatatan beban operasional, pelunasan utang pemasok, rekonsiliasi pencairan QRIS dan mutasi bank, jurnal, serta laporan keuangan.",
+    notes: "Verifikator harian pembukuan dan rekonsiliasi kas/bank.",
+    role: "FINANCE"
+  }
 ];
 
 export const DEFAULT_DEMO_PASSWORD = "OmonPassword123!";
@@ -405,10 +542,35 @@ export async function seedMasterWithinConnection(conn: PoolConnection | mysql.Co
   const passwordHash = await hashPassword(DEFAULT_DEMO_PASSWORD);
   for (const u of DEMO_USERS) {
     await conn.query(
-      `INSERT INTO users (full_name, username, email, password_hash, is_active)
-       VALUES (?, ?, ?, ?, 1)
-       ON DUPLICATE KEY UPDATE full_name = VALUES(full_name)`,
-      [u.fullName, u.username, u.email, passwordHash]
+      `INSERT INTO users
+         (employee_code, full_name, username, email, phone, job_title, department, work_schedule, employment_status, hire_date, address, duty_summary, notes, password_hash, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+       ON DUPLICATE KEY UPDATE
+         employee_code = COALESCE(employee_code, VALUES(employee_code)),
+         phone = COALESCE(phone, VALUES(phone)),
+         job_title = COALESCE(job_title, VALUES(job_title)),
+         department = COALESCE(department, VALUES(department)),
+         work_schedule = COALESCE(work_schedule, VALUES(work_schedule)),
+         hire_date = COALESCE(hire_date, VALUES(hire_date)),
+         address = COALESCE(address, VALUES(address)),
+         duty_summary = COALESCE(duty_summary, VALUES(duty_summary)),
+         notes = COALESCE(notes, VALUES(notes))`,
+      [
+        u.employeeCode,
+        u.fullName,
+        u.username,
+        u.email,
+        u.phone,
+        u.jobTitle,
+        u.department,
+        u.workSchedule,
+        u.employmentStatus,
+        u.hireDate,
+        u.address,
+        u.dutySummary,
+        u.notes,
+        passwordHash
+      ]
     );
     const [rows] = await conn.query<RowDataPacket[]>("SELECT id FROM users WHERE username = ?", [u.username]);
     const userId = String(rows[0].id);

@@ -617,7 +617,7 @@ export const PosPage: React.FC<{ initialOrderId?: string | null }> = ({ initialO
                     type="button"
                     disabled={disabled}
                     onClick={() => addToCart(menu)}
-                    className="sheet p-3.5 text-left flex flex-col justify-between gap-2 transition-colors hover:bg-[#faf6ee] disabled:opacity-55"
+                    className="sheet p-3.5 text-left flex flex-col justify-between gap-2 transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-55"
                     style={{ minHeight: "108px" }}
                   >
                     <div>
@@ -719,7 +719,7 @@ export const PosPage: React.FC<{ initialOrderId?: string | null }> = ({ initialO
                 <div className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
                   Item Pada Pesanan
                 </div>
-                <div className="divide-y divide-[#ded5c5] border border-[#ded5c5] rounded-md">
+                <div className="divide-y divide-[var(--border-hairline)] border border-[var(--border-hairline)] rounded-md">
                   {activeOrder.items.map((it: any) => (
                     <div key={it.id} className="p-2.5 flex items-center justify-between gap-2 text-sm">
                       <div className="min-w-0">
@@ -747,7 +747,7 @@ export const PosPage: React.FC<{ initialOrderId?: string | null }> = ({ initialO
                 <div className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--warm)" }}>
                   {activeOrder ? "Item Tambahan Belum Dikirim" : "Isi Keranjang"}
                 </div>
-                <div className="divide-y divide-[#ded5c5] border border-[#ded5c5] rounded-md">
+                <div className="divide-y divide-[var(--border-hairline)] border border-[var(--border-hairline)] rounded-md">
                   {cart.map((c) => (
                     <div key={c.menu_item_id} className="p-2.5 space-y-2">
                       <div className="flex items-center justify-between gap-2">

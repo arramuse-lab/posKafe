@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import { AppRoute, AppShell, NAV_ITEMS } from "./components/AppShell";
 import { LoadingState } from "./components/UiPrimitives";
 import { LoginPage } from "./pages/LoginPage";
@@ -93,9 +94,11 @@ const AuthenticatedApp: React.FC = () => {
 };
 
 export const App: React.FC = () => (
-  <AuthProvider>
-    <AuthenticatedApp />
-  </AuthProvider>
+  <ThemeProvider>
+    <AuthProvider>
+      <AuthenticatedApp />
+    </AuthProvider>
+  </ThemeProvider>
 );
 
 export default App;

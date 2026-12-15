@@ -80,59 +80,61 @@ interface DemoState {
   journals: DemoJournalEntry[];
 }
 
-const ALL_PERMS = [
-  "dashboard.view",
-  "settings.view",
-  "settings.manage",
-  "users.view",
-  "users.manage",
-  "shifts.open",
-  "shifts.view",
-  "shifts.close",
-  "shifts.approve_variance",
-  "catalog.view",
-  "catalog.manage",
-  "recipes.view",
-  "recipes.manage",
-  "orders.view",
-  "orders.create",
-  "orders.fulfill",
-  "orders.cancel",
-  "orders.close",
-  "discounts.approve",
-  "kitchen.view",
-  "kitchen.update",
-  "payments.view",
-  "payments.create",
-  "payments.verify",
-  "refunds.request",
-  "refunds.approve",
-  "inventory.view",
-  "inventory.cost_view",
-  "inventory.adjust",
-  "inventory.approve_adjust",
-  "stock_counts.create",
-  "stock_counts.post",
-  "purchases.view",
-  "purchases.create",
-  "purchases.post",
-  "expenses.view",
-  "expenses.create",
-  "payables.pay",
-  "qris.settle",
-  "bank.reconcile",
-  "treasury.post",
-  "journals.view",
-  "journals.manual",
-  "journals.reverse",
-  "periods.close",
-  "periods.reopen",
-  "reports.view",
-  "reports.export",
-  "approvals.view",
-  "approvals.decide",
-  "audit.view"
+const PERMISSION_CATALOG: Array<{ id: string; code: string; name: string; description: string }> = [
+  { id: "1", code: "dashboard.view", name: "Lihat dashboard pemilik", description: "Melihat KPI pendapatan, laba, kas, stok dan tren" },
+  { id: "2", code: "settings.view", name: "Lihat pengaturan restoran", description: "Melihat identitas restoran dan konfigurasi" },
+  { id: "3", code: "settings.manage", name: "Ubah pengaturan restoran", description: "Mengubah identitas restoran, struk, meja, perangkat" },
+  { id: "4", code: "users.view", name: "Lihat pengguna & peran", description: "Melihat daftar pengguna dan matriks izin" },
+  { id: "5", code: "users.manage", name: "Kelola pengguna & peran", description: "Menambah/ubah pengguna, status aktif, dan izin akses" },
+  { id: "6", code: "shifts.open", name: "Buka sif kasir", description: "Membuka sif pada laci kas" },
+  { id: "7", code: "shifts.view", name: "Lihat sif kasir", description: "Melihat status dan rekonsiliasi sif" },
+  { id: "8", code: "shifts.close", name: "Hitung & tutup sif", description: "Memasukkan kas fisik dan menutup sif" },
+  { id: "9", code: "shifts.approve_variance", name: "Setujui selisih sif", description: "Menyetujui selisih kas penutupan sif" },
+  { id: "10", code: "catalog.view", name: "Lihat katalog & bahan", description: "Melihat kategori, menu, bahan, satuan, pemasok" },
+  { id: "11", code: "catalog.manage", name: "Kelola katalog & harga", description: "Menambah/mengubah menu, harga, kategori, bahan, pemasok" },
+  { id: "12", code: "recipes.view", name: "Lihat resep", description: "Melihat versi resep dan takaran bahan" },
+  { id: "13", code: "recipes.manage", name: "Kelola & aktifkan resep", description: "Membuat dan mengaktifkan versi resep" },
+  { id: "14", code: "orders.view", name: "Lihat pesanan & meja", description: "Melihat pesanan aktif dan status meja" },
+  { id: "15", code: "orders.create", name: "Buat & ubah draf pesanan", description: "Membuat pesanan, menambah item, mengirim ke dapur" },
+  { id: "16", code: "orders.fulfill", name: "Konfirmasi penyerahan menu", description: "Mengonfirmasi porsi tersaji ke pelanggan" },
+  { id: "17", code: "orders.cancel", name: "Ajukan/proses pembatalan", description: "Mengajukan dan memproses pembatalan item pesanan" },
+  { id: "18", code: "orders.close", name: "Tutup pesanan & cetak struk", description: "Menutup pesanan lunas dan mencetak/cetak ulang struk" },
+  { id: "19", code: "discounts.approve", name: "Setujui diskon & batal", description: "Menyetujui diskon dan pembatalan pesanan" },
+  { id: "20", code: "kitchen.view", name: "Lihat antrean dapur", description: "Melihat tiket dapur dan catatan pesanan" },
+  { id: "21", code: "kitchen.update", name: "Ubah status tiket dapur", description: "Memulai dan menandai tiket siap saji" },
+  { id: "22", code: "payments.view", name: "Lihat pembayaran", description: "Melihat riwayat pembayaran dan status QRIS" },
+  { id: "23", code: "payments.create", name: "Terima pembayaran", description: "Mencatat pembayaran tunai dan QRIS" },
+  { id: "24", code: "payments.verify", name: "Verifikasi pembayaran QRIS", description: "Memverifikasi status QRIS tertunda/manual" },
+  { id: "25", code: "refunds.request", name: "Ajukan pengembalian dana", description: "Mengajukan refund atas transaksi lunas" },
+  { id: "26", code: "refunds.approve", name: "Setujui & proses refund", description: "Menyetujui dan menyelesaikan refund (pemeriksa berbeda)" },
+  { id: "27", code: "inventory.view", name: "Lihat persediaan & mutasi", description: "Melihat saldo fisik, reservasi, tersedia dan kartu stok" },
+  { id: "28", code: "inventory.cost_view", name: "Lihat biaya & HPP bahan", description: "Melihat harga rata-rata, nilai stok dan HPP" },
+  { id: "29", code: "inventory.adjust", name: "Ajukan penyesuaian/bahan rusak", description: "Mencatat penyesuaian stok atau bahan rusak" },
+  { id: "30", code: "inventory.approve_adjust", name: "Setujui selisih & bahan rusak", description: "Menyetujui posting opname atau kerugian bahan" },
+  { id: "31", code: "stock_counts.create", name: "Buat draf stok opname", description: "Melakukan penghitungan stok fisik" },
+  { id: "32", code: "stock_counts.post", name: "Posting stok opname", description: "Membukukan hasil opname yang telah disetujui" },
+  { id: "33", code: "purchases.view", name: "Lihat pembelian", description: "Melihat faktur pembelian dan penerimaan barang" },
+  { id: "34", code: "purchases.create", name: "Buat draf pembelian", description: "Mencatat penerimaan barang dan faktur pemasok" },
+  { id: "35", code: "purchases.post", name: "Posting pembelian", description: "Memposting faktur pembelian ke stok dan jurnal" },
+  { id: "36", code: "expenses.view", name: "Lihat beban & utang", description: "Melihat daftar beban dan utang" },
+  { id: "37", code: "expenses.create", name: "Catat & posting beban", description: "Mencatat dan memposting beban operasional" },
+  { id: "38", code: "payables.pay", name: "Bayar utang pemasok/beban", description: "Melakukan pembayaran atas utang berjalan" },
+  { id: "39", code: "qris.settle", name: "Rekonsiliasi & pencairan QRIS", description: "Mencatat dan memposting pencairan dana QRIS" },
+  { id: "40", code: "bank.reconcile", name: "Impor & cocokkan mutasi bank", description: "Mengimpor mutasi bank dan mencocokkan jurnal" },
+  { id: "41", code: "treasury.post", name: "Transaksi kas/bank & modal", description: "Setoran modal, penarikan pemilik, transfer kas ke bank" },
+  { id: "42", code: "journals.view", name: "Lihat jurnal & buku besar", description: "Melihat jurnal umum dan buku besar" },
+  { id: "43", code: "journals.manual", name: "Buat/posting jurnal penyesuaian", description: "Membuat atau memposting jurnal manual berizin" },
+  { id: "44", code: "journals.reverse", name: "Balik jurnal final", description: "Membuat jurnal pembalik berizin" },
+  { id: "45", code: "periods.close", name: "Tutup periode akuntansi", description: "Mengunci periode setelah validasi rekonsiliasi" },
+  { id: "46", code: "periods.reopen", name: "Buka kembali periode", description: "Membuka kembali periode terkunci dengan persetujuan" },
+  { id: "47", code: "reports.view", name: "Lihat laporan keuangan", description: "Melihat laba rugi, neraca, neraca saldo, arus kas" },
+  { id: "48", code: "reports.export", name: "Ekspor laporan PDF/XLSX", description: "Mengunduh laporan dalam format PDF A4 dan Excel" },
+  { id: "49", code: "approvals.view", name: "Lihat antrean persetujuan", description: "Melihat permintaan persetujuan" },
+  { id: "50", code: "approvals.decide", name: "Putuskan persetujuan", description: "Menyetujui/menolak permintaan (bukan pembuat sendiri)" },
+  { id: "51", code: "audit.view", name: "Lihat jejak audit", description: "Melihat log aktivitas sensitif sistem" }
 ];
+
+const ALL_PERMS = PERMISSION_CATALOG.map((p) => p.code);
 
 const ROLE_DEFS: Array<{ id: string; code: string; name: string; description: string; permissions: string[] }> = [
   { id: "1", code: "OWNER", name: "Pemilik", description: "Dashboard, seluruh laporan, konfigurasi bisnis, persetujuan, kunci periode", permissions: ALL_PERMS },
@@ -142,6 +144,185 @@ const ROLE_DEFS: Array<{ id: string; code: string; name: string; description: st
   { id: "5", code: "KITCHEN", name: "Dapur", description: "Antrean tiket dapur, status proses dan siap saji", permissions: ["kitchen.view", "kitchen.update", "orders.view", "orders.fulfill", "recipes.view"] },
   { id: "6", code: "WAREHOUSE", name: "Gudang dan Pembelian", description: "Bahan, pemasok, penerimaan barang, faktur, stok opname", permissions: ["catalog.view", "catalog.manage", "recipes.view", "inventory.view", "inventory.cost_view", "inventory.adjust", "stock_counts.create", "purchases.view", "purchases.create", "purchases.post", "approvals.view"] },
   { id: "7", code: "FINANCE", name: "Keuangan", description: "Beban, pembayaran utang, QRIS, buku besar, laporan & tutup periode", permissions: ["dashboard.view", "settings.view", "shifts.view", "catalog.view", "orders.view", "payments.view", "payments.verify", "refunds.request", "refunds.approve", "inventory.view", "inventory.cost_view", "inventory.approve_adjust", "stock_counts.post", "purchases.view", "purchases.create", "purchases.post", "expenses.view", "expenses.create", "payables.pay", "qris.settle", "bank.reconcile", "treasury.post", "journals.view", "journals.manual", "journals.reverse", "periods.close", "reports.view", "reports.export", "approvals.view", "approvals.decide", "audit.view"] }
+];
+
+const DEFAULT_DEMO_USERS = [
+  {
+    id: "1",
+    employee_code: "EMP-001",
+    username: "pemilik",
+    full_name: "Budi Santoso",
+    email: "pemilik@omon-omon.local",
+    phone: "0811-1000-0001",
+    job_title: "Pemilik Restoran",
+    department: "Manajemen",
+    work_schedule: "Fleksibel",
+    employment_status: "TETAP",
+    hire_date: "2024-01-10",
+    address: "Kebayoran Baru, Jakarta Selatan",
+    duty_summary: "Semua akses operasional, tinjauan dashboard, persetujuan strategis, kunci periode, dan seluruh laporan keuangan.",
+    notes: "Pemilik usaha dan penanggung jawab utama kebijakan restoran.",
+    roleCode: "OWNER",
+    role_ids: ["1"],
+    is_active: true,
+    password: "OmonPassword123!",
+    row_version: 1,
+    last_login_at: null
+  },
+  {
+    id: "2",
+    employee_code: "EMP-002",
+    username: "admin",
+    full_name: "Rina Wijaya",
+    email: "admin@omon-omon.local",
+    phone: "0811-1000-0002",
+    job_title: "Administrator Sistem",
+    department: "TI & Sistem",
+    work_schedule: "Reguler (09:00-17:00)",
+    employment_status: "TETAP",
+    hire_date: "2024-02-01",
+    address: "Tebet, Jakarta Selatan",
+    duty_summary: "Pengelolaan akun karyawan, status aktif/nonaktif pengguna, peran dan izin akses, pengaturan meja, serta perangkat kasir.",
+    notes: "Penanggung jawab konfigurasi teknis dan pemeliharaan akun.",
+    roleCode: "ADMIN",
+    role_ids: ["2"],
+    is_active: true,
+    password: "OmonPassword123!",
+    row_version: 1,
+    last_login_at: null
+  },
+  {
+    id: "3",
+    employee_code: "EMP-003",
+    username: "manajer",
+    full_name: "Dedi Kurniawan",
+    email: "manajer@omon-omon.local",
+    phone: "0811-1000-0003",
+    job_title: "Manajer Operasional",
+    department: "Operasional",
+    work_schedule: "Sif Penuh (09:00-18:00)",
+    employment_status: "TETAP",
+    hire_date: "2024-02-15",
+    address: "Mampang Prapatan, Jakarta Selatan",
+    duty_summary: "Pengelolaan katalog menu, harga jual, versi resep aktif, serta persetujuan diskon, pembatalan, dan selisih kas/stok.",
+    notes: "Pengawas layanan harian dan pemeriksa (checker) persetujuan operasional.",
+    roleCode: "MANAGER",
+    role_ids: ["3"],
+    is_active: true,
+    password: "OmonPassword123!",
+    row_version: 1,
+    last_login_at: null
+  },
+  {
+    id: "4",
+    employee_code: "EMP-004",
+    username: "kasir1",
+    full_name: "Sari Dewi",
+    email: "kasir1@omon-omon.local",
+    phone: "0811-1000-0004",
+    job_title: "Kasir Utama",
+    department: "Kasir & Layanan",
+    work_schedule: "Sif Pagi (08:00-16:00)",
+    employment_status: "TETAP",
+    hire_date: "2024-03-01",
+    address: "Pancoran, Jakarta Selatan",
+    duty_summary: "Buka dan tutup sif kasir, catat pesanan makan di tempat atau bungkus, terima pembayaran tunai dan QRIS, serta cetak struk.",
+    notes: "Penanggung jawab laci kasir utama sif pagi.",
+    roleCode: "CASHIER",
+    role_ids: ["4"],
+    is_active: true,
+    password: "OmonPassword123!",
+    row_version: 1,
+    last_login_at: null
+  },
+  {
+    id: "5",
+    employee_code: "EMP-005",
+    username: "kasir2",
+    full_name: "Andi Pratama",
+    email: "kasir2@omon-omon.local",
+    phone: "0811-1000-0005",
+    job_title: "Kasir Sif Sore",
+    department: "Kasir & Layanan",
+    work_schedule: "Sif Sore (15:00-23:00)",
+    employment_status: "KONTRAK",
+    hire_date: "2024-06-01",
+    address: "Pasar Minggu, Jakarta Selatan",
+    duty_summary: "Operasional kasir sif sore, pencatatan pesanan pelanggan, penerimaan tunai dan QRIS, serta hitung fisik kas akhir sif.",
+    notes: "Kasir cadangan dan operasional sif malam.",
+    roleCode: "CASHIER",
+    role_ids: ["4"],
+    is_active: true,
+    password: "OmonPassword123!",
+    row_version: 1,
+    last_login_at: null
+  },
+  {
+    id: "6",
+    employee_code: "EMP-006",
+    username: "dapur1",
+    full_name: "Joko Susilo",
+    email: "dapur1@omon-omon.local",
+    phone: "0811-1000-0006",
+    job_title: "Kepala Dapur",
+    department: "Dapur",
+    work_schedule: "Sif Pagi (07:30-16:00)",
+    employment_status: "TETAP",
+    hire_date: "2024-03-10",
+    address: "Cilandak, Jakarta Selatan",
+    duty_summary: "Pantau antrean tiket dapur secara langsung, ubah status masak dari antre ke diproses hingga siap saji, dan cek takaran resep.",
+    notes: "Koordinator produksi dapur dan kontrol kualitas hidangan.",
+    roleCode: "KITCHEN",
+    role_ids: ["5"],
+    is_active: true,
+    password: "OmonPassword123!",
+    row_version: 1,
+    last_login_at: null
+  },
+  {
+    id: "7",
+    employee_code: "EMP-007",
+    username: "gudang1",
+    full_name: "Hendra Gunawan",
+    email: "gudang1@omon-omon.local",
+    phone: "0811-1000-0007",
+    job_title: "Staf Gudang & Pembelian",
+    department: "Gudang & Pembelian",
+    work_schedule: "Reguler (07:00-15:00)",
+    employment_status: "TETAP",
+    hire_date: "2024-04-01",
+    address: "Jagakarsa, Jakarta Selatan",
+    duty_summary: "Pengelolaan stok bahan baku dan pemasok, pencatatan faktur pembelian (PO), pelaksanaan stok opname, dan pengajuan bahan rusak.",
+    notes: "Penanggung jawab penerimaan barang pagi dari pemasok.",
+    roleCode: "WAREHOUSE",
+    role_ids: ["6"],
+    is_active: true,
+    password: "OmonPassword123!",
+    row_version: 1,
+    last_login_at: null
+  },
+  {
+    id: "8",
+    employee_code: "EMP-008",
+    username: "keuangan1",
+    full_name: "Lestari Putri",
+    email: "keuangan1@omon-omon.local",
+    phone: "0811-1000-0008",
+    job_title: "Staf Keuangan & Akuntansi",
+    department: "Keuangan",
+    work_schedule: "Reguler (09:00-17:00)",
+    employment_status: "TETAP",
+    hire_date: "2024-04-15",
+    address: "Setiabudi, Jakarta Selatan",
+    duty_summary: "Pencatatan beban operasional, pelunasan utang pemasok, rekonsiliasi pencairan QRIS dan mutasi bank, jurnal, serta laporan keuangan.",
+    notes: "Verifikator harian pembukuan dan rekonsiliasi kas/bank.",
+    roleCode: "FINANCE",
+    role_ids: ["7"],
+    is_active: true,
+    password: "OmonPassword123!",
+    row_version: 1,
+    last_login_at: null
+  }
 ];
 
 function nowUtcStr(): string {
@@ -416,16 +597,7 @@ function buildInitialState(): DemoState {
     }
   }
 
-  const users = [
-    { id: "1", username: "pemilik", full_name: "Budi Santoso (Pemilik - Contoh)", email: "pemilik@omon-omon.local", roleCode: "OWNER", is_active: true },
-    { id: "2", username: "admin", full_name: "Rina Wijaya (Admin - Contoh)", email: "admin@omon-omon.local", roleCode: "ADMIN", is_active: true },
-    { id: "3", username: "manajer", full_name: "Dedi Kurniawan (Manajer - Contoh)", email: "manajer@omon-omon.local", roleCode: "MANAGER", is_active: true },
-    { id: "4", username: "kasir1", full_name: "Sari Dewi (Kasir 1 - Contoh)", email: "kasir1@omon-omon.local", roleCode: "CASHIER", is_active: true },
-    { id: "5", username: "kasir2", full_name: "Andi Pratama (Kasir 2 - Contoh)", email: "kasir2@omon-omon.local", roleCode: "CASHIER", is_active: true },
-    { id: "6", username: "dapur1", full_name: "Joko Susilo (Kepala Dapur - Contoh)", email: "dapur1@omon-omon.local", roleCode: "KITCHEN", is_active: true },
-    { id: "7", username: "gudang1", full_name: "Hendra Gunawan (Gudang - Contoh)", email: "gudang1@omon-omon.local", roleCode: "WAREHOUSE", is_active: true },
-    { id: "8", username: "keuangan1", full_name: "Lestari Putri (Keuangan - Contoh)", email: "keuangan1@omon-omon.local", roleCode: "FINANCE", is_active: true }
-  ];
+  const users = DEFAULT_DEMO_USERS.map((u) => ({ ...u, role_ids: [...u.role_ids] }));
 
   const state: DemoState = {
     seq: 500,
@@ -453,7 +625,7 @@ function buildInitialState(): DemoState {
       { id: "5", code: "pcs", name: "Buah / Pcs", dimension: "COUNT" },
       { id: "6", code: "paket", name: "Paket", dimension: "COUNT" }
     ],
-    roles: ROLE_DEFS,
+    roles: ROLE_DEFS.map((r) => ({ ...r, permissions: [...r.permissions] })),
     users,
     registers: [
       { id: "1", code: "KASIR-01", name: "Laci Kasir Utama 01", cash_account_id: "1", cash_account_code: "1101", cash_account_name: "Kas laci", is_active: true },
@@ -883,14 +1055,63 @@ function buildInitialState(): DemoState {
   return state;
 }
 
+function normalizeDemoState(state: DemoState): DemoState {
+  if (!Array.isArray(state.roles) || state.roles.length === 0) {
+    state.roles = ROLE_DEFS.map((r) => ({ ...r, permissions: [...r.permissions] }));
+  } else {
+    state.roles = state.roles.map((r) => ({
+      ...r,
+      permissions: Array.isArray(r.permissions)
+        ? r.permissions.map((p: any) => (typeof p === "string" ? p : String(p.code)))
+        : []
+    }));
+  }
+
+  const defaultById = new Map(DEFAULT_DEMO_USERS.map((u) => [u.id, u]));
+  state.users = (state.users || []).map((u, idx) => {
+    const def = defaultById.get(String(u.id));
+    let roleIds: string[] = Array.isArray(u.role_ids) && u.role_ids.length > 0 ? u.role_ids.map(String) : [];
+    if (roleIds.length === 0 && u.roleCode) {
+      const matched = state.roles.find((r) => r.code === u.roleCode);
+      if (matched) roleIds = [String(matched.id)];
+    }
+    if (roleIds.length === 0 && def) roleIds = [...def.role_ids];
+    if (roleIds.length === 0) roleIds = ["4"];
+    const primaryRole = state.roles.find((r) => r.id === roleIds[0]);
+
+    return {
+      ...def,
+      ...u,
+      id: String(u.id),
+      employee_code: u.employee_code ?? def?.employee_code ?? `EMP-${String(idx + 1).padStart(3, "0")}`,
+      phone: u.phone ?? def?.phone ?? null,
+      job_title: u.job_title ?? def?.job_title ?? primaryRole?.name ?? null,
+      department: u.department ?? def?.department ?? "Operasional",
+      work_schedule: u.work_schedule ?? def?.work_schedule ?? "Reguler",
+      employment_status: u.employment_status ?? def?.employment_status ?? "TETAP",
+      hire_date: u.hire_date ?? def?.hire_date ?? null,
+      address: u.address ?? def?.address ?? null,
+      duty_summary: u.duty_summary ?? def?.duty_summary ?? primaryRole?.description ?? null,
+      notes: u.notes ?? def?.notes ?? null,
+      role_ids: roleIds,
+      roleCode: primaryRole?.code || u.roleCode || "CASHIER",
+      is_active: u.is_active !== undefined ? Boolean(u.is_active) : true,
+      password: u.password || "OmonPassword123!",
+      row_version: Number(u.row_version || 1),
+      last_login_at: u.last_login_at ?? null
+    };
+  });
+  return state;
+}
+
 function loadState(): DemoState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as DemoState;
+    if (raw) return normalizeDemoState(JSON.parse(raw) as DemoState);
   } catch {
     // fallback to fresh state
   }
-  const fresh = buildInitialState();
+  const fresh = normalizeDemoState(buildInitialState());
   saveState(fresh);
   return fresh;
 }
@@ -904,23 +1125,122 @@ function saveState(state: DemoState) {
 }
 
 export function resetStaticDemoState() {
-  const fresh = buildInitialState();
+  const fresh = normalizeDemoState(buildInitialState());
   saveState(fresh);
   window.dispatchEvent(new CustomEvent("omon-demo-reset"));
+}
+
+function getDemoUserRoleObjs(state: DemoState, u: any) {
+  const roleIds: string[] = Array.isArray(u.role_ids) && u.role_ids.length > 0 ? u.role_ids.map(String) : [];
+  return state.roles
+    .filter((r) => roleIds.includes(String(r.id)))
+    .map((r) => ({ id: String(r.id), code: String(r.code), name: String(r.name), description: r.description || null }));
+}
+
+function getDemoUserPermissions(state: DemoState, u: any): string[] {
+  const roleIds: string[] = Array.isArray(u.role_ids) && u.role_ids.length > 0 ? u.role_ids.map(String) : [];
+  const perms = new Set<string>();
+  for (const r of state.roles) {
+    if (!roleIds.includes(String(r.id))) continue;
+    for (const p of r.permissions || []) {
+      perms.add(typeof p === "string" ? p : String(p.code));
+    }
+  }
+  return [...perms].sort();
+}
+
+function formatDemoUserDto(state: DemoState, u: any) {
+  const roleObjs = getDemoUserRoleObjs(state, u);
+  const effectivePermissions = getDemoUserPermissions(state, u);
+  return {
+    id: String(u.id),
+    employee_code: u.employee_code ?? null,
+    full_name: String(u.full_name),
+    username: String(u.username),
+    email: u.email ?? null,
+    phone: u.phone ?? null,
+    job_title: u.job_title ?? null,
+    department: u.department ?? null,
+    work_schedule: u.work_schedule ?? null,
+    employment_status: String(u.employment_status || "TETAP"),
+    hire_date: u.hire_date ?? null,
+    address: u.address ?? null,
+    duty_summary: u.duty_summary ?? null,
+    notes: u.notes ?? null,
+    is_active: Boolean(u.is_active),
+    last_login_at: u.last_login_at ?? null,
+    row_version: Number(u.row_version || 1),
+    roles: roleObjs,
+    effective_permissions: effectivePermissions
+  };
+}
+
+function formatDemoRoleDto(r: any) {
+  const permByCode = new Map(PERMISSION_CATALOG.map((p) => [p.code, p]));
+  const perms = (r.permissions || [])
+    .map((p: any) => {
+      const code = typeof p === "string" ? p : String(p.code);
+      const meta = permByCode.get(code);
+      return meta ? { id: meta.id, code: meta.code, name: meta.name } : { id: code, code, name: code };
+    });
+  return {
+    id: String(r.id),
+    code: String(r.code),
+    name: String(r.name),
+    description: r.description || "",
+    permissions: perms
+  };
+}
+
+function ensureDemoActiveUserManagerRemains(
+  state: DemoState,
+  targetUserId: string,
+  nextIsActive: boolean,
+  nextRoleIds: string[]
+) {
+  const hasManageRole = (rIds: string[]) =>
+    state.roles.some((r) => rIds.includes(String(r.id)) && (r.permissions || []).includes("users.manage"));
+
+  const otherActiveManager = state.users.some(
+    (u) => String(u.id) !== String(targetUserId) && Boolean(u.is_active) && hasManageRole(u.role_ids || [])
+  );
+  if (otherActiveManager) return;
+  if (nextIsActive && hasManageRole(nextRoleIds)) return;
+
+  throw new ApiError(
+    422,
+    "LAST_ADMIN_PROTECTED",
+    "Minimal harus ada satu pengguna aktif yang memiliki izin kelola pengguna (Pemilik atau Administrator) agar sistem tidak terkunci."
+  );
 }
 
 function getSessionUser(state: DemoState) {
   if (!state.sessionUserId) return null;
   const u = state.users.find((x) => x.id === state.sessionUserId);
-  if (!u) return null;
-  const role = state.roles.find((r) => r.code === u.roleCode);
+  if (!u || !u.is_active) return null;
+  const roleObjs = getDemoUserRoleObjs(state, u);
+  const permissions = getDemoUserPermissions(state, u);
   return {
     id: u.id,
+    employee_code: u.employee_code ?? null,
     username: u.username,
     full_name: u.full_name,
-    email: u.email,
-    roles: [u.roleCode],
-    permissions: role ? [...role.permissions] : []
+    email: u.email ?? null,
+    phone: u.phone ?? null,
+    job_title: u.job_title ?? null,
+    department: u.department ?? null,
+    work_schedule: u.work_schedule ?? null,
+    employment_status: u.employment_status ?? "TETAP",
+    hire_date: u.hire_date ?? null,
+    address: u.address ?? null,
+    duty_summary: u.duty_summary ?? null,
+    notes: u.notes ?? null,
+    is_active: Boolean(u.is_active),
+    row_version: Number(u.row_version || 1),
+    roles: roleObjs.map((r) => r.code),
+    role_names: roleObjs.map((r) => r.name),
+    role_details: roleObjs,
+    permissions
   };
 }
 
@@ -1438,13 +1758,38 @@ export async function handleStaticDemoRequest<T>(
   };
 
   // --- AUTH ---
+  if (pathname === "/auth/demo-accounts" && method === "GET") {
+    return {
+      data: state.users.map((u) => ({
+        id: String(u.id),
+        employee_code: u.employee_code ?? null,
+        username: String(u.username),
+        full_name: String(u.full_name),
+        job_title: u.job_title ?? null,
+        department: u.department ?? null,
+        duty_summary: u.duty_summary ?? null,
+        is_active: Boolean(u.is_active),
+        roles: getDemoUserRoleObjs(state, u)
+      }))
+    } as T;
+  }
+
   if (pathname === "/auth/login" && method === "POST") {
     const uname = String(body?.username || "").trim().toLowerCase();
     const pwd = String(body?.password || "");
-    const u = state.users.find((x) => x.username.toLowerCase() === uname && x.is_active);
-    if (!u || pwd !== "OmonPassword123!") {
-      throw new ApiError(401, "INVALID_CREDENTIALS", "Nama pengguna atau kata sandi salah (sandi demo: OmonPassword123!)");
+    const u = state.users.find((x) => x.username.toLowerCase() === uname);
+    const expectedPwd = String(u?.password || "OmonPassword123!");
+    if (!u || pwd !== expectedPwd) {
+      throw new ApiError(401, "INVALID_CREDENTIALS", "Nama pengguna atau kata sandi salah (sandi demo bawaan: OmonPassword123!)");
     }
+    if (!u.is_active) {
+      throw new ApiError(
+        403,
+        "USER_INACTIVE",
+        "Akun pengguna ini sedang dinonaktifkan. Hubungi Pemilik atau Administrator untuk mengaktifkannya kembali."
+      );
+    }
+    u.last_login_at = nowUtcStr();
     state.sessionUserId = u.id;
     addAudit(state, u.id, "AUTH_LOGIN", "sessions", u.id);
     return finish({ user: getSessionUser(state), csrf_token: "static-demo-csrf" }) as T;
@@ -1460,6 +1805,44 @@ export async function handleStaticDemoRequest<T>(
     const user = getSessionUser(state);
     if (!user) throw new ApiError(401, "UNAUTHORIZED", "Belum masuk");
     return { user, csrf_token: "static-demo-csrf" } as T;
+  }
+
+  if (pathname === "/auth/profile" && method === "PUT") {
+    const actor = requireUser(state);
+    const target = state.users.find((x) => String(x.id) === String(actor.id));
+    if (!target) throw new ApiError(404, "NOT_FOUND", "Pengguna tidak ditemukan.");
+
+    const fullName = String(body?.full_name || "").trim();
+    if (fullName.length < 2) throw new ApiError(422, "VALIDATION_ERROR", "Nama lengkap minimal 2 karakter.");
+
+    const email = body?.email ? String(body.email).trim() : null;
+    if (email && state.users.some((x) => String(x.id) !== String(target.id) && x.email?.toLowerCase() === email.toLowerCase())) {
+      throw new ApiError(409, "EMAIL_EXISTS", "Email sudah digunakan karyawan lain.");
+    }
+
+    const newPassword = body?.new_password ? String(body.new_password) : "";
+    if (newPassword) {
+      if (newPassword.length < 8) {
+        throw new ApiError(422, "VALIDATION_ERROR", "Kata sandi baru minimal 8 karakter.");
+      }
+      const curPwd = String(body?.current_password || "");
+      const expectedPwd = String(target.password || "OmonPassword123!");
+      if (!curPwd || curPwd !== expectedPwd) {
+        throw new ApiError(422, "INVALID_CURRENT_PASSWORD", "Kata sandi saat ini tidak sesuai.");
+      }
+      target.password = newPassword;
+    }
+
+    target.full_name = fullName;
+    target.email = email;
+    target.phone = body?.phone ? String(body.phone).trim() : null;
+    target.work_schedule = body?.work_schedule ? String(body.work_schedule).trim() : null;
+    target.address = body?.address ? String(body.address).trim() : null;
+    target.notes = body?.notes ? String(body.notes).trim() : null;
+    target.row_version = Number(target.row_version || 1) + 1;
+
+    addAudit(state, actor.id, "USER_SELF_PROFILE_UPDATED", "users", target.id);
+    return finish({ data: formatDemoUserDto(state, target) }) as T;
   }
 
   // --- SETTINGS / USERS / ROLES ---
@@ -1484,19 +1867,269 @@ export async function handleStaticDemoRequest<T>(
   if (pathname === "/users" && method === "GET") {
     requireUser(state, "users.view");
     return {
-      data: state.users.map((u) => {
-        const r = state.roles.find((x) => x.code === u.roleCode);
-        return { ...u, roles: r ? [{ id: r.id, code: r.code, name: r.name }] : [] };
-      })
+      data: state.users.map((u) => formatDemoUserDto(state, u))
     } as T;
   }
+  if (pathname === "/users" && method === "POST") {
+    const actor = requireUser(state, "users.manage");
+    const fullName = String(body?.full_name || "").trim();
+    const username = String(body?.username || "").trim();
+    const password = String(body?.password || "");
+    const roleIds: string[] = Array.isArray(body?.role_ids)
+      ? [...new Set<string>(body.role_ids.map((x: unknown) => String(x)).filter(Boolean))]
+      : [];
+
+    if (fullName.length < 2) throw new ApiError(422, "VALIDATION_ERROR", "Nama lengkap minimal 2 karakter.");
+    if (username.length < 3 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
+      throw new ApiError(422, "VALIDATION_ERROR", "Username minimal 3 karakter dan hanya boleh huruf, angka, titik, strip, atau garis bawah.");
+    }
+    if (password.length < 8) throw new ApiError(422, "VALIDATION_ERROR", "Kata sandi minimal 8 karakter.");
+    if (roleIds.length === 0) throw new ApiError(422, "ROLE_REQUIRED", "Pilih minimal satu peran.");
+    if (state.users.some((x) => x.username.toLowerCase() === username.toLowerCase())) {
+      throw new ApiError(409, "USERNAME_EXISTS", "Username sudah digunakan karyawan lain.");
+    }
+
+    const email = body?.email ? String(body.email).trim() : null;
+    if (email && state.users.some((x) => x.email?.toLowerCase() === email.toLowerCase())) {
+      throw new ApiError(409, "EMAIL_EXISTS", "Email sudah digunakan karyawan lain.");
+    }
+
+    let empCode = body?.employee_code ? String(body.employee_code).trim() : "";
+    if (!empCode) {
+      let seq = state.users.length + 1;
+      while (state.users.some((x) => x.employee_code === `EMP-${String(seq).padStart(3, "0")}`)) seq += 1;
+      empCode = `EMP-${String(seq).padStart(3, "0")}`;
+    } else if (state.users.some((x) => x.employee_code?.toLowerCase() === empCode.toLowerCase())) {
+      throw new ApiError(409, "EMPLOYEE_CODE_EXISTS", "Kode karyawan sudah digunakan.");
+    }
+
+    const primaryRole = state.roles.find((r) => String(r.id) === roleIds[0]);
+    const newUser = {
+      id: nextId(state),
+      employee_code: empCode,
+      username,
+      full_name: fullName,
+      email,
+      phone: body?.phone ? String(body.phone).trim() : null,
+      job_title: body?.job_title ? String(body.job_title).trim() : primaryRole?.name || null,
+      department: body?.department ? String(body.department).trim() : "Operasional",
+      work_schedule: body?.work_schedule ? String(body.work_schedule).trim() : "Reguler",
+      employment_status: body?.employment_status || "TETAP",
+      hire_date: body?.hire_date ? String(body.hire_date).trim() : null,
+      address: body?.address ? String(body.address).trim() : null,
+      duty_summary: body?.duty_summary ? String(body.duty_summary).trim() : primaryRole?.description || null,
+      notes: body?.notes ? String(body.notes).trim() : null,
+      role_ids: roleIds,
+      roleCode: primaryRole?.code || "CASHIER",
+      is_active: body?.is_active !== undefined ? Boolean(body.is_active) : true,
+      password,
+      row_version: 1,
+      last_login_at: null
+    };
+    state.users.push(newUser);
+    addAudit(state, actor.id, "USER_CREATED", "users", newUser.id);
+    return finish({ data: formatDemoUserDto(state, newUser) }) as T;
+  }
+
+  const userStatusMatch = pathname.match(/^\/users\/([^/]+)\/status$/);
+  if (userStatusMatch && method === "PATCH") {
+    const actor = requireUser(state, "users.manage");
+    const targetId = userStatusMatch[1];
+    const target = state.users.find((x) => String(x.id) === targetId);
+    if (!target) throw new ApiError(404, "NOT_FOUND", "Pengguna tidak ditemukan.");
+
+    const nextActive = Boolean(body?.is_active);
+    if (String(target.id) === String(actor.id) && !nextActive) {
+      throw new ApiError(
+        422,
+        "SELF_DEACTIVATE_FORBIDDEN",
+        "Anda tidak dapat menonaktifkan akun Anda sendiri yang sedang digunakan."
+      );
+    }
+    ensureDemoActiveUserManagerRemains(state, target.id, nextActive, target.role_ids || []);
+
+    target.is_active = nextActive;
+    target.row_version = Number(target.row_version || 1) + 1;
+    addAudit(state, actor.id, nextActive ? "USER_ACTIVATED" : "USER_DEACTIVATED", "users", target.id);
+    return finish({ data: formatDemoUserDto(state, target) }) as T;
+  }
+
+  const userRolesMatch = pathname.match(/^\/users\/([^/]+)\/roles$/);
+  if (userRolesMatch && method === "PUT") {
+    const actor = requireUser(state, "users.manage");
+    const targetId = userRolesMatch[1];
+    const target = state.users.find((x) => String(x.id) === targetId);
+    if (!target) throw new ApiError(404, "NOT_FOUND", "Pengguna tidak ditemukan.");
+
+    const roleIds: string[] = Array.isArray(body?.role_ids)
+      ? [...new Set<string>(body.role_ids.map((x: unknown) => String(x)).filter(Boolean))]
+      : [];
+    if (roleIds.length === 0) throw new ApiError(422, "ROLE_REQUIRED", "Pilih minimal satu peran.");
+
+    const nextActive = body?.is_active !== undefined ? Boolean(body.is_active) : Boolean(target.is_active);
+    if (String(target.id) === String(actor.id) && !nextActive) {
+      throw new ApiError(
+        422,
+        "SELF_DEACTIVATE_FORBIDDEN",
+        "Anda tidak dapat menonaktifkan akun Anda sendiri yang sedang digunakan."
+      );
+    }
+    ensureDemoActiveUserManagerRemains(state, target.id, nextActive, roleIds);
+
+    const primaryRole = state.roles.find((r) => String(r.id) === roleIds[0]);
+    target.role_ids = roleIds;
+    target.roleCode = primaryRole?.code || target.roleCode;
+    target.is_active = nextActive;
+    target.row_version = Number(target.row_version || 1) + 1;
+    addAudit(state, actor.id, "USER_ROLES_UPDATED", "users", target.id);
+    return finish({ ok: true }) as T;
+  }
+
+  const userEditMatch = pathname.match(/^\/users\/([^/]+)$/);
+  if (userEditMatch && method === "PUT") {
+    const actor = requireUser(state, "users.manage");
+    const targetId = userEditMatch[1];
+    const target = state.users.find((x) => String(x.id) === targetId);
+    if (!target) throw new ApiError(404, "NOT_FOUND", "Pengguna tidak ditemukan.");
+
+    if (body?.row_version !== undefined && Number(target.row_version || 1) !== Number(body.row_version)) {
+      throw new ApiError(409, "VERSION_CONFLICT", "Profil pengguna telah diubah oleh petugas lain. Muat ulang halaman.");
+    }
+
+    const fullName = String(body?.full_name || "").trim();
+    const username = String(body?.username || "").trim();
+    const roleIds: string[] = Array.isArray(body?.role_ids)
+      ? [...new Set<string>(body.role_ids.map((x: unknown) => String(x)).filter(Boolean))]
+      : [];
+    const nextActive = Boolean(body?.is_active);
+
+    if (fullName.length < 2) throw new ApiError(422, "VALIDATION_ERROR", "Nama lengkap minimal 2 karakter.");
+    if (username.length < 3 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
+      throw new ApiError(422, "VALIDATION_ERROR", "Username minimal 3 karakter dan hanya boleh huruf, angka, titik, strip, atau garis bawah.");
+    }
+    if (roleIds.length === 0) throw new ApiError(422, "ROLE_REQUIRED", "Pilih minimal satu peran.");
+    if (String(target.id) === String(actor.id) && !nextActive) {
+      throw new ApiError(
+        422,
+        "SELF_DEACTIVATE_FORBIDDEN",
+        "Anda tidak dapat menonaktifkan akun Anda sendiri yang sedang digunakan."
+      );
+    }
+    ensureDemoActiveUserManagerRemains(state, target.id, nextActive, roleIds);
+
+    if (state.users.some((x) => String(x.id) !== targetId && x.username.toLowerCase() === username.toLowerCase())) {
+      throw new ApiError(409, "USERNAME_EXISTS", "Username sudah digunakan karyawan lain.");
+    }
+    const email = body?.email ? String(body.email).trim() : null;
+    if (email && state.users.some((x) => String(x.id) !== targetId && x.email?.toLowerCase() === email.toLowerCase())) {
+      throw new ApiError(409, "EMAIL_EXISTS", "Email sudah digunakan karyawan lain.");
+    }
+    const empCode = body?.employee_code ? String(body.employee_code).trim() : null;
+    if (empCode && state.users.some((x) => String(x.id) !== targetId && x.employee_code?.toLowerCase() === empCode.toLowerCase())) {
+      throw new ApiError(409, "EMPLOYEE_CODE_EXISTS", "Kode karyawan sudah digunakan.");
+    }
+
+    const newPwd = body?.new_password ? String(body.new_password) : "";
+    if (newPwd && newPwd.length < 8) {
+      throw new ApiError(422, "VALIDATION_ERROR", "Kata sandi baru minimal 8 karakter.");
+    }
+
+    const primaryRole = state.roles.find((r) => String(r.id) === roleIds[0]);
+    target.employee_code = empCode;
+    target.full_name = fullName;
+    target.username = username;
+    target.email = email;
+    target.phone = body?.phone ? String(body.phone).trim() : null;
+    target.job_title = body?.job_title ? String(body.job_title).trim() : null;
+    target.department = body?.department ? String(body.department).trim() : null;
+    target.work_schedule = body?.work_schedule ? String(body.work_schedule).trim() : null;
+    target.employment_status = body?.employment_status || "TETAP";
+    target.hire_date = body?.hire_date ? String(body.hire_date).trim() : null;
+    target.address = body?.address ? String(body.address).trim() : null;
+    target.duty_summary = body?.duty_summary ? String(body.duty_summary).trim() : null;
+    target.notes = body?.notes ? String(body.notes).trim() : null;
+    target.is_active = nextActive;
+    target.role_ids = roleIds;
+    target.roleCode = primaryRole?.code || target.roleCode;
+    if (newPwd) target.password = newPwd;
+    target.row_version = Number(target.row_version || 1) + 1;
+
+    addAudit(state, actor.id, "USER_PROFILE_UPDATED", "users", target.id);
+    return finish({ data: formatDemoUserDto(state, target) }) as T;
+  }
+
   if (pathname === "/roles" && method === "GET") {
     requireUser(state, "users.view");
-    return { data: state.roles } as T;
+    return { data: state.roles.map((r) => formatDemoRoleDto(r)) } as T;
   }
+  if (pathname === "/permissions" && method === "GET") {
+    requireUser(state, "users.view");
+    return { data: PERMISSION_CATALOG } as T;
+  }
+  const rolePermMatch = pathname.match(/^\/roles\/([^/]+)\/permissions$/);
+  if (rolePermMatch && method === "PUT") {
+    const actor = requireUser(state, "users.manage");
+    const roleId = rolePermMatch[1];
+    const role = state.roles.find((r) => String(r.id) === roleId);
+    if (!role) throw new ApiError(404, "NOT_FOUND", "Peran tidak ditemukan.");
+
+    const permById = new Map(PERMISSION_CATALOG.map((p) => [p.id, p.code]));
+    const nextPermCodes = [
+      ...new Set(
+        (Array.isArray(body?.permission_ids) ? body.permission_ids : [])
+          .map((pid: any) => permById.get(String(pid)) || (PERMISSION_CATALOG.some((p) => p.code === String(pid)) ? String(pid) : null))
+          .filter(Boolean) as string[]
+      )
+    ];
+
+    if (!nextPermCodes.includes("users.manage")) {
+      const otherManagerExists = state.users.some(
+        (u) =>
+          Boolean(u.is_active) &&
+          (u.role_ids || []).some((rid: string) => {
+            if (String(rid) === roleId) return false;
+            const otherRole = state.roles.find((r) => String(r.id) === String(rid));
+            return Boolean(otherRole?.permissions?.includes("users.manage"));
+          })
+      );
+      if (!otherManagerExists) {
+        throw new ApiError(
+          422,
+          "LAST_ADMIN_PROTECTED",
+          "Izin 'users.manage' tidak dapat dicabut karena tidak ada peran aktif lain yang memilikinya."
+        );
+      }
+    }
+
+    role.permissions = nextPermCodes;
+    addAudit(state, actor.id, "ROLE_PERMISSIONS_UPDATED", "roles", roleId);
+    return finish({ ok: true }) as T;
+  }
+
   if (pathname === "/registers" && method === "GET") {
     requireUser(state);
     return { data: state.registers } as T;
+  }
+  if (pathname === "/registers" && method === "POST") {
+    const actor = requireUser(state, "settings.manage");
+    const code = String(body?.code || "").trim().toUpperCase();
+    const name = String(body?.name || "").trim();
+    if (code.length < 2 || name.length < 2) {
+      throw new ApiError(422, "VALIDATION_ERROR", "Kode dan nama laci kasir minimal 2 karakter.");
+    }
+    const acc = findAcc(state, String(body?.cash_account_id || "1"));
+    const reg = {
+      id: nextId(state),
+      code,
+      name,
+      cash_account_id: acc.id,
+      cash_account_code: acc.code,
+      cash_account_name: acc.name,
+      is_active: true
+    };
+    state.registers.push(reg);
+    addAudit(state, actor.id, "REGISTER_CREATED", "registers", reg.id);
+    return finish({ data: { id: reg.id } }) as T;
   }
   if (pathname === "/units" && method === "GET") {
     requireUser(state);
