@@ -89,15 +89,17 @@ export const ErrorBanner: React.FC<{
         )}
         <div className="min-w-0">
           <div className="font-semibold text-sm">
-            {code === "FORBIDDEN"
-              ? "Akses Ditolak"
-              : code === "VERSION_CONFLICT"
-                ? "Data Berubah oleh Petugas Lain"
-                : code === "STOCK_INSUFFICIENT"
-                  ? "Stok Bahan Tidak Mencukupi"
-                  : isApi && error.uncertainOutcome
-                    ? "Status Simpan Belum Pasti"
-                    : "Gagal Memproses Permintaan"}
+            {code === "USER_INACTIVE"
+              ? "Akun Dinonaktifkan"
+              : code === "FORBIDDEN"
+                ? "Akses Ditolak"
+                : code === "VERSION_CONFLICT"
+                  ? "Data Berubah oleh Petugas Lain"
+                  : code === "STOCK_INSUFFICIENT"
+                    ? "Stok Bahan Tidak Mencukupi"
+                    : isApi && error.uncertainOutcome
+                      ? "Status Simpan Belum Pasti"
+                      : "Gagal Memproses Permintaan"}
           </div>
           <p className="text-sm mt-0.5 mb-0">{message}</p>
           {shortages.length > 0 && (
@@ -214,13 +216,17 @@ export const Modal: React.FC<{
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: "rgba(22, 35, 28, 0.56)" }}
+      style={{
+        backgroundColor: "rgba(15, 23, 42, 0.48)",
+        backdropFilter: "blur(6px)",
+        WebkitBackdropFilter: "blur(6px)"
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className="sheet w-full max-h-[90dvh] flex flex-col overflow-hidden"
+        className="sheet-modal w-full max-h-[90dvh] flex flex-col overflow-hidden"
         style={{ maxWidth }}
       >
         <div

@@ -1,12 +1,33 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiFetch, setCsrfToken } from "../lib/api";
 
+export interface SessionRoleDetail {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+}
+
 export interface SessionUser {
   id: string;
+  employee_code?: string | null;
   username: string;
   full_name: string;
   email: string | null;
+  phone?: string | null;
+  job_title?: string | null;
+  department?: string | null;
+  work_schedule?: string | null;
+  employment_status?: string;
+  hire_date?: string | null;
+  address?: string | null;
+  duty_summary?: string | null;
+  notes?: string | null;
+  is_active?: boolean;
+  row_version?: number;
   roles: string[];
+  role_names?: string[];
+  role_details?: SessionRoleDetail[];
   permissions: string[];
 }
 

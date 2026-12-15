@@ -14,7 +14,7 @@ Seluruh tabel menggunakan `ENGINE=InnoDB`, `utf8mb4_0900_ai_ci`, `sql_mode=STRIC
 ## 1. Identitas, Akses & Pengawasan
 | Tabel | Deskripsi | Kunci Unik & Aturan Integritas |
 |---|---|---|
-| `users` | Data petugas & kredensial Argon2id | `UQ(username)`, `UQ(email)`, `row_version` |
+| `users` | Data karyawan, detail profil (`employee_code`, `phone`, `job_title`, `department`, `work_schedule`, `employment_status`, `hire_date`, `address`, `duty_summary`, `notes`), status aktif & kredensial Argon2id | `UQ(username)`, `UQ(email)`, `UQ(employee_code)`, `CHECK(employment_status IN (...))`, `row_version` |
 | `roles` | 7 peran sistem (OWNER, ADMIN, MANAGER, CASHIER, KITCHEN, WAREHOUSE, FINANCE) | `UQ(code)` |
 | `permissions` | Katalog 50+ izin granular per aksi | `UQ(code)` |
 | `user_roles` | Relasi multi-peran per pengguna | PK `(user_id, role_id)` |

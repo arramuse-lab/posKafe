@@ -360,7 +360,7 @@ export const InventoryPage: React.FC<{ initialTab?: string; onDrilldownJournal?:
           {counts.length === 0 ? (
             <EmptyState title="Belum ada dokumen stok opname" description="Buat draf stok opname untuk mencocokkan fisik gudang dengan sistem." />
           ) : (
-            <div className="divide-y divide-[#ded5c5]">
+            <div className="divide-y divide-[var(--border-hairline)]">
               {counts.map((c) => (
                 <div key={c.id} className="p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">

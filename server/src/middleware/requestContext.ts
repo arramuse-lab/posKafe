@@ -4,10 +4,23 @@ import { AppError } from "../utils/errors.js";
 
 export interface AuthUser {
   id: string;
+  employeeCode: string | null;
   username: string;
   fullName: string;
   email: string | null;
+  phone: string | null;
+  jobTitle: string | null;
+  department: string | null;
+  workSchedule: string | null;
+  employmentStatus: string;
+  hireDate: string | null;
+  address: string | null;
+  dutySummary: string | null;
+  notes: string | null;
+  isActive: boolean;
+  rowVersion: number;
   roles: string[];
+  roleDetails: Array<{ id: string; code: string; name: string; description: string | null }>;
   permissions: Set<string>;
   sessionId: string;
   csrfToken: string;

@@ -45,7 +45,10 @@ export async function authenticateSession(
     const sessionRow = await queryOne<RowDataPacket>(
       pool,
       `SELECT s.id AS session_id, s.user_id, s.csrf_token, s.expires_at, s.revoked_at,
-              u.username, u.full_name, u.email, u.is_active
+              u.employee_code, u.username, u.full_name, u.email, u.phone,
+              u.job_title, u.department, u.work_schedule, u.employment_status,
+              DATE_FORMAT(u.hire_date, '%Y-%m-%d') AS hire_date,
+              u.address, u.duty_summary, u.notes, u.is_active, u.row_version
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`,
@@ -53,7 +56,7 @@ export async function authenticateSession(
     );
 
     if (!sessionRow || sessionRow.revoked_at || !sessionRow.is_active) {
-      return next(unauthorized("Sesi tidak valid atau telah dicabut"));
+      return next(unauthorized("Sesi tidak valid atau akun telah dinonaktifkan."));
     }
 
     const nowSql = nowUtcSql();
@@ -71,10 +74,11 @@ export async function authenticateSession(
 
     const roleRows = await queryRows<RowDataPacket>(
       pool,
-      `SELECT r.code
+      `SELECT r.id, r.code, r.name, r.description
        FROM user_roles ur
        JOIN roles r ON r.id = ur.role_id
-       WHERE ur.user_id = ?`,
+       WHERE ur.user_id = ?
+       ORDER BY r.id ASC`,
       [sessionRow.user_id]
     );
 
@@ -90,10 +94,28 @@ export async function authenticateSession(
 
     req.user = {
       id: String(sessionRow.user_id),
+      employeeCode: sessionRow.employee_code ? String(sessionRow.employee_code) : null,
       username: String(sessionRow.username),
       fullName: String(sessionRow.full_name),
       email: sessionRow.email ? String(sessionRow.email) : null,
+      phone: sessionRow.phone ? String(sessionRow.phone) : null,
+      jobTitle: sessionRow.job_title ? String(sessionRow.job_title) : null,
+      department: sessionRow.department ? String(sessionRow.department) : null,
+      workSchedule: sessionRow.work_schedule ? String(sessionRow.work_schedule) : null,
+      employmentStatus: String(sessionRow.employment_status || "TETAP"),
+      hireDate: sessionRow.hire_date ? String(sessionRow.hire_date) : null,
+      address: sessionRow.address ? String(sessionRow.address) : null,
+      dutySummary: sessionRow.duty_summary ? String(sessionRow.duty_summary) : null,
+      notes: sessionRow.notes ? String(sessionRow.notes) : null,
+      isActive: Boolean(sessionRow.is_active),
+      rowVersion: Number(sessionRow.row_version || 1),
       roles: roleRows.map((r) => String(r.code)),
+      roleDetails: roleRows.map((r) => ({
+        id: String(r.id),
+        code: String(r.code),
+        name: String(r.name),
+        description: r.description ? String(r.description) : null
+      })),
       permissions: new Set(permRows.map((p) => String(p.code))),
       sessionId: String(sessionRow.session_id),
       csrfToken: String(sessionRow.csrf_token)

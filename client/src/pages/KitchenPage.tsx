@@ -187,7 +187,7 @@ export const KitchenPage: React.FC = () => {
                     <div className="text-xs" style={{ color: "var(--fg-muted)" }}>
                       Masuk: {formatDateTimeWib(t.sent_at)}
                     </div>
-                    <ul className="m-0 p-0 list-none divide-y divide-[#ded5c5]">
+                    <ul className="m-0 p-0 list-none divide-y divide-[var(--border-hairline)]">
                       {t.items.map((it: any) => (
                         <li key={it.id} className="py-2 flex items-start justify-between gap-2">
                           <div>
