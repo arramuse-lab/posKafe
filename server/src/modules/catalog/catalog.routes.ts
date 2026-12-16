@@ -72,20 +72,24 @@ catalogRouter.get("/tables", authenticateSession, async (_req, res, next) => {
 });
 
 const tableSchema = z.object({
-  table_no: z.string().min(1).max(24),
-  area: z.string().min(1).max(64).default("Ruang Utama"),
-  capacity: z.number().int().positive().max(50).default(4),
-  is_active: z.boolean().optional()
+  table_no: z.string().min(1, "Nomor meja wajib diisi").max(24),
+  area: z.string().min(1, "Area meja wajib diisi").max(64).default("Ruang Utama"),
+  capacity: z.number().int().positive("Kapasitas harus lebih dari 0").max(50).default(4),
+  is_active: z.boolean().optional(),
+  row_version: z.number().int().positive().optional()
 });
 
 catalogRouter.post("/tables", authenticateSession, requirePermission("settings.manage"), async (req, res, next) => {
   try {
     const body = parseBody(tableSchema, req.body);
+    const cleanNo = body.table_no.trim().toUpperCase();
     const id = await withTransaction(async (conn) => {
+      const dup = await queryOne<RowDataPacket>(conn, `SELECT id FROM dining_tables WHERE table_no = ?`, [cleanNo]);
+      if (dup) throw conflict(`Nomor meja '${cleanNo}' sudah terdaftar.`, "TABLE_NO_EXISTS");
       const ins = await execSql(
         conn,
-        `INSERT INTO dining_tables (table_no, area, capacity, is_active) VALUES (?, ?, ?, 1)`,
-        [body.table_no.trim().toUpperCase(), body.area.trim(), body.capacity]
+        `INSERT INTO dining_tables (table_no, area, capacity, is_active) VALUES (?, ?, ?, ?)`,
+        [cleanNo, body.area.trim(), body.capacity, body.is_active === false ? 0 : 1]
       );
       await writeAuditLog(conn, {
         actorId: req.user!.id,
@@ -93,7 +97,7 @@ catalogRouter.post("/tables", authenticateSession, requirePermission("settings.m
         entityType: "dining_tables",
         entityId: String(ins.insertId),
         requestId: req.requestId,
-        after: body,
+        after: { ...body, table_no: cleanNo },
         clientIp: req.clientIp
       });
       return String(ins.insertId);
@@ -107,13 +111,37 @@ catalogRouter.post("/tables", authenticateSession, requirePermission("settings.m
 catalogRouter.put("/tables/:id", authenticateSession, requirePermission("settings.manage"), async (req, res, next) => {
   try {
     const body = parseBody(tableSchema, req.body);
+    const cleanNo = body.table_no.trim().toUpperCase();
+    const nextActive = body.is_active === false ? false : true;
     await withTransaction(async (conn) => {
       const cur = await queryOne<RowDataPacket>(conn, `SELECT * FROM dining_tables WHERE id = ? FOR UPDATE`, [req.params.id]);
       if (!cur) throw notFound("Meja tidak ditemukan");
+      if (body.row_version !== undefined && Number(cur.row_version) !== body.row_version) {
+        throw conflict("Data meja telah diubah oleh petugas lain. Muat ulang halaman sebelum menyimpan.", "ROW_VERSION_CONFLICT");
+      }
+      const dup = await queryOne<RowDataPacket>(
+        conn,
+        `SELECT id FROM dining_tables WHERE table_no = ? AND id <> ?`,
+        [cleanNo, req.params.id]
+      );
+      if (dup) throw conflict(`Nomor meja '${cleanNo}' sudah digunakan meja lain.`, "TABLE_NO_EXISTS");
+      if (!nextActive) {
+        const activeOrd = await queryOne<RowDataPacket>(
+          conn,
+          `SELECT order_no FROM orders WHERE active_table_id = ? LIMIT 1`,
+          [req.params.id]
+        );
+        if (activeOrd) {
+          throw conflict(
+            `Meja tidak dapat dinonaktifkan karena masih memiliki pesanan aktif (${String(activeOrd.order_no)}).`,
+            "TABLE_HAS_ACTIVE_ORDER"
+          );
+        }
+      }
       await execSql(
         conn,
         `UPDATE dining_tables SET table_no = ?, area = ?, capacity = ?, is_active = ?, row_version = row_version + 1 WHERE id = ?`,
-        [body.table_no.trim().toUpperCase(), body.area.trim(), body.capacity, body.is_active === false ? 0 : 1, req.params.id]
+        [cleanNo, body.area.trim(), body.capacity, nextActive ? 1 : 0, req.params.id]
       );
       await writeAuditLog(conn, {
         actorId: req.user!.id,
@@ -122,7 +150,7 @@ catalogRouter.put("/tables/:id", authenticateSession, requirePermission("setting
         entityId: req.params.id,
         requestId: req.requestId,
         before: cur,
-        after: body,
+        after: { ...body, table_no: cleanNo, is_active: nextActive },
         clientIp: req.clientIp
       });
     });

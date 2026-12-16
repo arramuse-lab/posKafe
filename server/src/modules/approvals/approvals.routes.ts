@@ -15,8 +15,23 @@ approvalsRouter.get(
   async (req, res, next) => {
     try {
       const status = req.query.status ? String(req.query.status) : null;
-      const cond = status ? "WHERE a.status = ?" : "";
-      const params = status ? [status] : [];
+      const entityType = req.query.entity_type ? String(req.query.entity_type) : null;
+      const entityId = req.query.entity_id ? String(req.query.entity_id) : null;
+      const conds: string[] = [];
+      const params: unknown[] = [];
+      if (status) {
+        conds.push("a.status = ?");
+        params.push(status);
+      }
+      if (entityType) {
+        conds.push("a.entity_type = ?");
+        params.push(entityType);
+      }
+      if (entityId) {
+        conds.push("a.entity_id = ?");
+        params.push(entityId);
+      }
+      const cond = conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : "";
       const rows = await queryRows<RowDataPacket>(
         getPool(),
         `SELECT a.*, req_u.full_name AS requested_by_name, dec_u.full_name AS decided_by_name

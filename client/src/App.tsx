@@ -7,6 +7,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { PosPage } from "./pages/PosPage";
 import { TablesPage } from "./pages/TablesPage";
+import { TransactionsPage } from "./pages/TransactionsPage";
 import { KitchenPage } from "./pages/KitchenPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { FinancePage } from "./pages/FinancePage";
@@ -66,6 +67,14 @@ const AuthenticatedApp: React.FC = () => {
       {activeRoute === "pos" && <PosPage initialOrderId={selectedOrderId} />}
       {activeRoute === "tables" && (
         <TablesPage
+          onOpenOrderInPos={(orderId) => {
+            setSelectedOrderId(orderId);
+            setRoute("pos");
+          }}
+        />
+      )}
+      {activeRoute === "transactions" && (
+        <TransactionsPage
           onOpenOrderInPos={(orderId) => {
             setSelectedOrderId(orderId);
             setRoute("pos");

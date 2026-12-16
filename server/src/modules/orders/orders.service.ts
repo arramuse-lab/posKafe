@@ -1281,6 +1281,26 @@ export async function getOrderDetail(conn: DbConn, orderId: string, canViewCost 
   );
 
   const receipt = await queryOne<RowDataPacket>(conn, `SELECT * FROM receipts WHERE order_id = ?`, [orderId]);
+  const refunds = await queryRows<RowDataPacket>(
+    conn,
+    `SELECT rf.*, u.full_name AS requested_by_name
+     FROM refunds rf
+     JOIN users u ON u.id = rf.requested_by
+     WHERE rf.order_id = ?
+     ORDER BY rf.id DESC`,
+    [orderId]
+  );
+  const journals = await queryRows<RowDataPacket>(
+    conn,
+    `SELECT je.id, je.journal_no, je.entry_date, je.description, je.status, je.reversal_of_id,
+            rev.id AS reversed_by_id, rev.journal_no AS reversed_by_no,
+            COALESCE((SELECT SUM(jl2.debit) FROM journal_lines jl2 WHERE jl2.journal_entry_id = je.id), 0) AS total_debit
+     FROM journal_entries je
+     LEFT JOIN journal_entries rev ON rev.reversal_of_id = je.id
+     WHERE EXISTS (SELECT 1 FROM journal_lines jl WHERE jl.journal_entry_id = je.id AND jl.order_id = ?)
+     ORDER BY je.id ASC`,
+    [orderId]
+  );
   const summary = await computeOrderBillSummary(conn, orderId);
 
   return {
@@ -1382,6 +1402,29 @@ export async function getOrderDetail(conn: DbConn, orderId: string, canViewCost 
       qr_payload: p.qr_payload ? String(p.qr_payload) : null,
       status: String(p.status),
       confirmed_at: p.confirmed_at ? String(p.confirmed_at) : null
+    })),
+    refunds: refunds.map((rf) => ({
+      id: String(rf.id),
+      refund_no: String(rf.refund_no),
+      payment_id: String(rf.payment_id),
+      payout_method: String(rf.payout_method),
+      amount: String(rf.amount),
+      status: String(rf.status),
+      reason: String(rf.reason),
+      requested_by_name: String(rf.requested_by_name),
+      completed_at: rf.completed_at ? String(rf.completed_at) : null,
+      created_at: String(rf.created_at)
+    })),
+    journals: journals.map((j) => ({
+      id: String(j.id),
+      journal_no: String(j.journal_no),
+      entry_date: String(j.entry_date),
+      description: String(j.description),
+      status: String(j.status),
+      reversal_of_id: j.reversal_of_id ? String(j.reversal_of_id) : null,
+      reversed_by_id: j.reversed_by_id ? String(j.reversed_by_id) : null,
+      reversed_by_no: j.reversed_by_no ? String(j.reversed_by_no) : null,
+      total_debit: String(j.total_debit)
     })),
     receipt: receipt
       ? {

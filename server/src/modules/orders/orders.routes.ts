@@ -22,12 +22,23 @@ ordersRouter.get("/orders", authenticateSession, requirePermission("orders.view"
   try {
     const status = req.query.status ? String(req.query.status) : null;
     const shiftId = req.query.shift_id ? String(req.query.shift_id) : null;
+    const from = req.query.from ? String(req.query.from).trim() : null;
+    const to = req.query.to ? String(req.query.to).trim() : null;
+    const search = req.query.search ? String(req.query.search).trim() : null;
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
+    const limit = Math.min(
+      100,
+      Math.max(1, Number.parseInt(String(req.query.limit ?? (hasPagination ? "10" : "100")), 10) || (hasPagination ? 10 : 100))
+    );
+    const offset = (page - 1) * limit;
+
     const conds: string[] = [];
     const params: unknown[] = [];
 
     if (status === "OPEN") {
       conds.push("o.status NOT IN ('CLOSED', 'CANCELLED')");
-    } else if (status) {
+    } else if (status && status !== "ALL") {
       conds.push("o.status = ?");
       params.push(status);
     }
@@ -35,28 +46,66 @@ ordersRouter.get("/orders", authenticateSession, requirePermission("orders.view"
       conds.push("o.shift_id = ?");
       params.push(shiftId);
     }
+    if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) {
+      conds.push("o.business_date >= ?");
+      params.push(from);
+    }
+    if (to && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
+      conds.push("o.business_date <= ?");
+      params.push(to);
+    }
+    if (search) {
+      const like = `%${search}%`;
+      conds.push(
+        "(o.order_no LIKE ? OR COALESCE(dt.table_no, '') LIKE ? OR u.full_name LIKE ? OR EXISTS (SELECT 1 FROM receipts r2 WHERE r2.order_id = o.id AND r2.receipt_no LIKE ?))"
+      );
+      params.push(like, like, like, like);
+    }
     const where = conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : "";
+
+    const countRows = await queryRows<RowDataPacket>(
+      getPool(),
+      `SELECT COUNT(*) AS total
+       FROM orders o
+       LEFT JOIN dining_tables dt ON dt.id = o.table_id
+       JOIN users u ON u.id = o.opened_by
+       ${where}`,
+      params
+    );
+    const total = Number(countRows[0]?.total ?? 0);
 
     const rows = await queryRows<RowDataPacket>(
       getPool(),
       `SELECT o.*, dt.table_no, u.full_name AS opened_by_name,
               COALESCE((SELECT SUM(oi.unit_price * (oi.qty_ordered - oi.qty_cancelled) - oi.discount_amount) FROM order_items oi WHERE oi.order_id = o.id), 0) AS estimated_total,
+              COALESCE((SELECT SUM(oi.qty_ordered - oi.qty_cancelled) FROM order_items oi WHERE oi.order_id = o.id), 0) AS total_portions,
               COALESCE((SELECT SUM(f.net_amount) FROM fulfillments f WHERE f.order_id = o.id), 0) AS billed_total,
               COALESCE((SELECT SUM(p.amount_applied) FROM payments p WHERE p.order_id = o.id AND p.status = 'SUCCEEDED'), 0) AS paid_total,
-              (SELECT r.id FROM receipts r WHERE r.order_id = o.id LIMIT 1) AS receipt_id
+              (SELECT GROUP_CONCAT(DISTINCT p.method ORDER BY p.method SEPARATOR ', ') FROM payments p WHERE p.order_id = o.id AND p.status = 'SUCCEEDED') AS payment_methods,
+              COALESCE((SELECT SUM(rf.amount) FROM refunds rf WHERE rf.order_id = o.id AND rf.status IN ('AUTHORIZED', 'PENDING_PAYOUT', 'COMPLETED')), 0) AS refunded_total,
+              (SELECT COUNT(DISTINCT je_rev.id)
+               FROM journal_lines jl
+               JOIN journal_entries je ON je.id = jl.journal_entry_id
+               JOIN journal_entries je_rev ON je_rev.reversal_of_id = je.id
+               WHERE jl.order_id = o.id) AS reversed_journal_count,
+              (SELECT r.id FROM receipts r WHERE r.order_id = o.id LIMIT 1) AS receipt_id,
+              (SELECT r.receipt_no FROM receipts r WHERE r.order_id = o.id LIMIT 1) AS receipt_no,
+              COALESCE((SELECT r.reprint_count FROM receipts r WHERE r.order_id = o.id LIMIT 1), 0) AS reprint_count
        FROM orders o
        LEFT JOIN dining_tables dt ON dt.id = o.table_id
        JOIN users u ON u.id = o.opened_by
        ${where}
-       ORDER BY o.opened_at DESC
-       LIMIT 100`,
-      params
+       ORDER BY o.opened_at DESC, o.id DESC
+       LIMIT ? OFFSET ?`,
+      [...params, limit, offset]
     );
 
     res.json({
       data: rows.map((r) => {
         const billed = BigInt(String(r.billed_total ?? "0"));
         const paid = BigInt(String(r.paid_total ?? "0"));
+        const refunded = BigInt(String(r.refunded_total ?? "0"));
+        const reversedCount = Number(r.reversed_journal_count ?? 0);
         return {
           id: String(r.id),
           order_no: String(r.order_no),
@@ -70,13 +119,26 @@ ordersRouter.get("/orders", authenticateSession, requirePermission("orders.view"
           status: String(r.status),
           payment_status: String(r.payment_status),
           business_date: String(r.business_date),
+          total_portions: Number(r.total_portions ?? 0),
           estimated_total: String(r.estimated_total),
           billed_total: billed.toString(),
           paid_total: paid.toString(),
           remaining_bill: (billed > paid ? billed - paid : 0n).toString(),
-          receipt_id: r.receipt_id ? String(r.receipt_id) : null
+          payment_methods: r.payment_methods ? String(r.payment_methods) : null,
+          refunded_total: refunded.toString(),
+          reversed_journal_count: reversedCount,
+          has_reversal: refunded > 0n || reversedCount > 0,
+          receipt_id: r.receipt_id ? String(r.receipt_id) : null,
+          receipt_no: r.receipt_no ? String(r.receipt_no) : null,
+          reprint_count: Number(r.reprint_count ?? 0)
         };
-      })
+      }),
+      meta: {
+        page,
+        limit,
+        total,
+        total_pages: Math.max(1, Math.ceil(total / limit))
+      }
     });
   } catch (err) {
     next(err);

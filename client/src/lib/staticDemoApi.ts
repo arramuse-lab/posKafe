@@ -42,6 +42,7 @@ interface DemoJournalEntry {
   source_type: string;
   source_id: string;
   posted_by_name: string;
+  reversal_of_id?: string | null;
   lines: DemoJournalLine[];
 }
 
@@ -66,6 +67,7 @@ interface DemoState {
   tickets: any[];
   fulfillments: any[];
   payments: any[];
+  refunds: any[];
   receipts: any[];
   qrisSettlements: any[];
   paymentNotifications: any[];
@@ -756,6 +758,7 @@ function buildInitialState(): DemoState {
     tickets: [],
     fulfillments: [],
     payments: [],
+    refunds: [],
     receipts: [],
     qrisSettlements: [],
     paymentNotifications: [],
@@ -1181,6 +1184,11 @@ function normalizeDemoState(state: DemoState): DemoState {
         lines: item.demo_recipe.map((l) => ({ ...l }))
       });
     }
+  }
+
+  if (!Array.isArray(state.refunds)) state.refunds = [];
+  if (Array.isArray(state.tables)) {
+    state.tables = state.tables.map((t) => ({ ...t, row_version: Number(t.row_version) > 0 ? Number(t.row_version) : 1 }));
   }
 
   return state;
@@ -2254,6 +2262,7 @@ export async function handleStaticDemoRequest<T>(
         const sum = ao ? computeOrderSummary(state, ao.id) : null;
         return {
           ...t,
+          row_version: Number(t.row_version) > 0 ? Number(t.row_version) : 1,
           active_order: ao
             ? {
                 id: ao.id,
@@ -2270,6 +2279,75 @@ export async function handleStaticDemoRequest<T>(
         };
       })
     } as T;
+  }
+  if (pathname === "/tables" && method === "POST") {
+    const user = requireUser(state, "settings.manage");
+    const tableNo = String(body?.table_no || "").trim().toUpperCase();
+    const area = String(body?.area || "Ruang Utama").trim();
+    const capacity = Number(body?.capacity ?? 4);
+    if (!tableNo) throw new ApiError(422, "VALIDATION_ERROR", "Nomor meja wajib diisi.");
+    if (!area) throw new ApiError(422, "VALIDATION_ERROR", "Area meja wajib diisi.");
+    if (!Number.isInteger(capacity) || capacity <= 0 || capacity > 50) {
+      throw new ApiError(422, "VALIDATION_ERROR", "Kapasitas meja harus angka bulat antara 1 dan 50.");
+    }
+    if (state.tables.some((t) => String(t.table_no).toUpperCase() === tableNo)) {
+      throw new ApiError(409, "TABLE_NO_EXISTS", `Nomor meja '${tableNo}' sudah terdaftar.`);
+    }
+    const created = {
+      id: nextId(state),
+      table_no: tableNo,
+      area,
+      capacity,
+      is_active: body?.is_active !== false,
+      row_version: 1
+    };
+    state.tables.push(created);
+    addAudit(state, user.id, "TABLE_CREATED", "dining_tables", created.id);
+    return finish({ data: { id: created.id } }) as T;
+  }
+  const tableEditMatch = pathname.match(/^\/tables\/([^/]+)$/);
+  if (tableEditMatch && method === "PUT") {
+    const user = requireUser(state, "settings.manage");
+    const target = state.tables.find((t) => t.id === tableEditMatch[1]);
+    if (!target) throw new ApiError(404, "NOT_FOUND", "Meja tidak ditemukan");
+    const tableNo = String(body?.table_no || "").trim().toUpperCase();
+    const area = String(body?.area || "Ruang Utama").trim();
+    const capacity = Number(body?.capacity ?? target.capacity);
+    const nextActive = body?.is_active === false ? false : true;
+    if (!tableNo) throw new ApiError(422, "VALIDATION_ERROR", "Nomor meja wajib diisi.");
+    if (!area) throw new ApiError(422, "VALIDATION_ERROR", "Area meja wajib diisi.");
+    if (!Number.isInteger(capacity) || capacity <= 0 || capacity > 50) {
+      throw new ApiError(422, "VALIDATION_ERROR", "Kapasitas meja harus angka bulat antara 1 dan 50.");
+    }
+    if (body?.row_version !== undefined && Number(body.row_version) !== (Number(target.row_version) || 1)) {
+      throw new ApiError(409, "ROW_VERSION_CONFLICT", "Data meja telah diubah oleh petugas lain. Muat ulang halaman sebelum menyimpan.");
+    }
+    if (state.tables.some((t) => t.id !== target.id && String(t.table_no).toUpperCase() === tableNo)) {
+      throw new ApiError(409, "TABLE_NO_EXISTS", `Nomor meja '${tableNo}' sudah digunakan meja lain.`);
+    }
+    if (!nextActive) {
+      const activeOrd = state.orders.find(
+        (o) => o.service_type === "DINE_IN" && o.table_id === target.id && o.status !== "CLOSED" && o.status !== "CANCELLED"
+      );
+      if (activeOrd) {
+        throw new ApiError(
+          409,
+          "TABLE_HAS_ACTIVE_ORDER",
+          `Meja tidak dapat dinonaktifkan karena masih memiliki pesanan aktif (${activeOrd.order_no}).`
+        );
+      }
+    }
+    target.table_no = tableNo;
+    target.area = area;
+    target.capacity = capacity;
+    target.is_active = nextActive;
+    target.row_version = (Number(target.row_version) || 1) + 1;
+    // Update table_no snapshot on active orders if any
+    for (const o of state.orders) {
+      if (o.table_id === target.id) o.table_no = tableNo;
+    }
+    addAudit(state, user.id, "TABLE_UPDATED", "dining_tables", target.id);
+    return finish({ ok: true }) as T;
   }
 
   // --- INGREDIENTS & MENU ITEMS ---
@@ -2476,15 +2554,65 @@ export async function handleStaticDemoRequest<T>(
   if (pathname === "/orders" && method === "GET") {
     requireUser(state, "orders.view");
     const st = qs.get("status");
-    const list = state.orders
-      .filter((o) => (!st ? true : st === "OPEN" ? o.status !== "CLOSED" && o.status !== "CANCELLED" : o.status === st))
+    const from = qs.get("from");
+    const to = qs.get("to");
+    const search = (qs.get("search") || "").trim().toLowerCase();
+    const hasPagination = qs.has("page") || qs.has("limit");
+    const page = Math.max(1, Number.parseInt(qs.get("page") || "1", 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(qs.get("limit") || (hasPagination ? "10" : "100"), 10) || (hasPagination ? 10 : 100)));
+
+    const filtered = state.orders
+      .filter((o) => {
+        if (st && st !== "ALL") {
+          if (st === "OPEN" && (o.status === "CLOSED" || o.status === "CANCELLED")) return false;
+          if (st !== "OPEN" && o.status !== st) return false;
+        }
+        if (from && o.business_date < from) return false;
+        if (to && o.business_date > to) return false;
+        if (search) {
+          const rec = state.receipts.find((r) => r.order_id === o.id);
+          const hay = `${o.order_no} ${o.table_no || ""} ${o.opened_by_name || ""} ${rec?.receipt_no || ""}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      })
       .slice()
-      .reverse()
-      .map((o) => {
-        const sum = computeOrderSummary(state, o.id);
-        return { ...o, billed_total: sum.billed_total, paid_total: sum.paid_total, remaining_bill: sum.remaining_bill };
-      });
-    return { data: list } as T;
+      .reverse();
+
+    const total = filtered.length;
+    const sliced = filtered.slice((page - 1) * limit, page * limit);
+    const list = sliced.map((o) => {
+      const sum = computeOrderSummary(state, o.id);
+      const rec = state.receipts.find((r) => r.order_id === o.id) || null;
+      const pays = state.payments.filter((p) => p.order_id === o.id && p.status === "SUCCEEDED");
+      const methods = Array.from(new Set(pays.map((p) => p.method))).join(", ") || null;
+      const refundedTotal = (state.refunds || [])
+        .filter((rf) => rf.order_id === o.id && ["AUTHORIZED", "PENDING_PAYOUT", "COMPLETED"].includes(rf.status))
+        .reduce((acc, rf) => acc + Number(rf.amount || 0), 0);
+      const orderJournalIds = new Set(
+        state.journals.filter((j) => j.lines.some((l) => l.order_id === o.id)).map((j) => j.id)
+      );
+      const reversedCount = state.journals.filter((j) => j.reversal_of_id && orderJournalIds.has(j.reversal_of_id)).length;
+      const totalPortions = (o.items || []).reduce((acc: number, i: any) => acc + (Number(i.qty_ordered) - Number(i.qty_cancelled || 0)), 0);
+      return {
+        ...o,
+        total_portions: totalPortions,
+        billed_total: sum.billed_total,
+        paid_total: sum.paid_total,
+        remaining_bill: sum.remaining_bill,
+        payment_methods: methods,
+        refunded_total: String(refundedTotal),
+        reversed_journal_count: reversedCount,
+        has_reversal: refundedTotal > 0 || reversedCount > 0,
+        receipt_id: rec ? rec.id : null,
+        receipt_no: rec ? rec.receipt_no : null,
+        reprint_count: rec ? Number(rec.reprint_count || 0) : 0
+      };
+    });
+    return {
+      data: list,
+      meta: { page, limit, total, total_pages: Math.max(1, Math.ceil(total / limit)) }
+    } as T;
   }
   if (pathname === "/orders" && method === "POST") {
     const user = requireUser(state, "orders.create");
@@ -2493,7 +2621,7 @@ export async function handleStaticDemoRequest<T>(
     let tableNo: string | null = null;
     if (body.service_type === "DINE_IN") {
       const tbl = state.tables.find((t) => t.id === body.table_id);
-      if (!tbl) throw new ApiError(422, "TABLE_REQUIRED", "Meja wajib dipilih.");
+      if (!tbl || tbl.is_active === false) throw new ApiError(422, "TABLE_REQUIRED", "Meja aktif wajib dipilih.");
       if (state.orders.some((o) => o.service_type === "DINE_IN" && o.table_id === tbl.id && o.status !== "CLOSED" && o.status !== "CANCELLED")) {
         throw new ApiError(409, "TABLE_ALREADY_OCCUPIED", `Meja ${tbl.table_no} sudah memiliki pesanan aktif.`);
       }
@@ -2536,6 +2664,24 @@ export async function handleStaticDemoRequest<T>(
       change_given: p.change_given !== undefined ? String(p.change_given) : null
     }));
     const rec = state.receipts.find((r) => r.order_id === o.id) || null;
+    const refunds = (state.refunds || []).filter((rf) => rf.order_id === o.id);
+    const journals = state.journals
+      .filter((j) => j.lines.some((l) => l.order_id === o.id))
+      .map((j) => {
+        const revBy = state.journals.find((x) => x.reversal_of_id === j.id);
+        const totalDebit = j.lines.reduce((acc, l) => acc + Number(l.debit || 0), 0);
+        return {
+          id: j.id,
+          journal_no: j.journal_no,
+          entry_date: j.entry_date,
+          description: j.description,
+          status: j.status,
+          reversal_of_id: j.reversal_of_id || null,
+          reversed_by_id: revBy ? revBy.id : null,
+          reversed_by_no: revBy ? revBy.journal_no : null,
+          total_debit: String(totalDebit)
+        };
+      });
     return {
       data: {
         ...o,
@@ -2544,6 +2690,8 @@ export async function handleStaticDemoRequest<T>(
         tickets,
         fulfillments: fuls,
         payments: pays,
+        refunds,
+        journals,
         receipt: rec
       }
     } as T;
@@ -2900,6 +3048,14 @@ export async function handleStaticDemoRequest<T>(
     return finish({ data: { order_id: o.id, status: "CLOSED", receipt } }) as T;
   }
 
+  const receiptGetMatch = pathname.match(/^\/receipts\/([^/]+)$/);
+  if (receiptGetMatch && method === "GET") {
+    requireUser(state, "orders.view");
+    const rec = state.receipts.find((r) => r.id === receiptGetMatch[1]);
+    if (!rec) throw new ApiError(404, "NOT_FOUND", "Struk tidak ditemukan");
+    return { data: { ...rec, is_copy: Number(rec.reprint_count || 0) > 0 } } as T;
+  }
+
   const reprintMatch = pathname.match(/^\/receipts\/([^/]+)\/reprint$/);
   if (reprintMatch && method === "POST") {
     const user = requireUser(state, "orders.close");
@@ -2909,6 +3065,70 @@ export async function handleStaticDemoRequest<T>(
     rec.is_copy = true;
     addAudit(state, user.id, "RECEIPT_REPRINTED", "receipts", rec.id);
     return finish({ data: { ...rec, watermark: "SALINAN" } }) as T;
+  }
+
+  if (pathname === "/refunds" && method === "GET") {
+    requireUser(state, "payments.view");
+    return { data: state.refunds || [] } as T;
+  }
+  if (pathname === "/refunds" && method === "POST") {
+    const user = requireUser(state, "refunds.approve");
+    const o = state.orders.find((x) => x.id === body?.order_id);
+    if (!o) throw new ApiError(404, "NOT_FOUND", "Pesanan tidak ditemukan");
+    const pay = state.payments.find((p) => p.id === body?.payment_id && p.order_id === o.id && p.status === "SUCCEEDED");
+    if (!pay) throw new ApiError(409, "INVALID_REFUND_PAYMENT", "Pembayaran asli tidak ditemukan atau belum BERHASIL.");
+    const appr = state.approvals.find((a) => a.id === body?.approval_id);
+    if (!appr || appr.status !== "APPROVED" || appr.action_type !== "REFUND" || appr.entity_id !== o.id) {
+      throw new ApiError(422, "APPROVAL_REQUIRED", "Persetujuan REFUND yang sah dari pemeriksa berbeda diperlukan.");
+    }
+    const items = Array.isArray(body?.items) ? body.items : [];
+    const totalAmt = items.reduce((acc: number, it: any) => acc + Math.round(Number(it.amount || 0)), 0);
+    if (totalAmt <= 0) throw new ApiError(422, "INVALID_REFUND_AMOUNT", "Nominal refund harus lebih dari 0.");
+    const prevRefunded = (state.refunds || [])
+      .filter((rf) => rf.payment_id === pay.id && ["AUTHORIZED", "PENDING_PAYOUT", "COMPLETED"].includes(rf.status))
+      .reduce((acc, rf) => acc + Number(rf.amount || 0), 0);
+    if (totalAmt > Number(pay.amount_applied) - prevRefunded) {
+      throw new ApiError(409, "REFUND_EXCEEDS_PAYMENT", "Nominal refund melebihi sisa hak refund pembayaran ini.");
+    }
+    const bDate = body?.business_date || todayJkt();
+    const rfId = nextId(state);
+    const rfNo = nextDoc(state, "RFD", bDate);
+    const payoutMethod = String(body?.payout_method || "CASH");
+    const creditAcc = payoutMethod === "BANK" ? "1102" : payoutMethod === "QRIS_RECEIVABLE_REDUCTION" ? "1104" : "1101";
+    const cashFlow = creditAcc === "1101" || creditAcc === "1102" ? "OPERATING" : null;
+    const j = postJournal(state, {
+      entryDate: bDate,
+      description: `Refund ${rfNo} atas ${o.order_no} — ${String(body?.reason || "")}`,
+      eventType: "REFUND_COMPLETED",
+      sourceType: "REFUND",
+      sourceId: rfId,
+      actorId: user.id,
+      lines: [
+        { account: "4103", debit: totalAmt, memo: `Retur penjualan ${o.order_no}`, orderId: o.id },
+        { account: creditAcc, credit: totalAmt, memo: `Pengembalian dana ${rfNo}`, cashFlowClass: cashFlow, orderId: o.id, shiftId: body?.shift_id || o.shift_id }
+      ]
+    });
+    const rf = {
+      id: rfId,
+      refund_no: rfNo,
+      order_id: o.id,
+      order_no: o.order_no,
+      payment_id: pay.id,
+      payment_no: pay.payment_no,
+      payout_method: payoutMethod,
+      amount: String(totalAmt),
+      status: "COMPLETED",
+      reason: String(body?.reason || ""),
+      requested_by: appr.requested_by,
+      requested_by_name: appr.requested_by_name,
+      completed_at: nowUtcStr(),
+      created_at: nowUtcStr(),
+      journal_no: j.journal_no
+    };
+    state.refunds.unshift(rf);
+    appr.status = "USED";
+    addAudit(state, user.id, "REFUND_COMPLETED", "refunds", rfId);
+    return finish({ data: { refund_id: rfId, refund_no: rfNo, journal_no: j.journal_no, amount: String(totalAmt) } }) as T;
   }
 
   // --- INVENTORY & STOCK COUNTS ---
@@ -3292,6 +3512,44 @@ export async function handleStaticDemoRequest<T>(
         }))
     } as T;
   }
+  const reverseJournalMatch = pathname.match(/^\/journals\/([^/]+)\/reverse$/);
+  if (reverseJournalMatch && method === "POST") {
+    const user = requireUser(state, "journals.reverse");
+    const orig = state.journals.find((j) => j.id === reverseJournalMatch[1]);
+    if (!orig) throw new ApiError(404, "NOT_FOUND", "Jurnal asli tidak ditemukan");
+    if (state.journals.some((j) => j.reversal_of_id === orig.id)) {
+      throw new ApiError(409, "JOURNAL_ALREADY_REVERSED", "Jurnal ini sudah pernah dibalik sebelumnya.");
+    }
+    const appr = state.approvals.find((a) => a.id === body?.approval_id);
+    if (!appr || appr.status !== "APPROVED" || appr.action_type !== "JOURNAL_REVERSAL" || appr.entity_id !== orig.id) {
+      throw new ApiError(422, "APPROVAL_REQUIRED", "Persetujuan JOURNAL_REVERSAL yang sah dari pemeriksa berbeda diperlukan.");
+    }
+    const reason = String(body?.reason || "").trim();
+    if (reason.length < 3) throw new ApiError(422, "VALIDATION_ERROR", "Alasan pembalikan minimal 3 karakter.");
+    const bDate = body?.business_date || todayJkt();
+    const rev = postJournal(state, {
+      entryDate: bDate,
+      description: `Jurnal pembalik ${orig.journal_no} — ${reason}`,
+      eventType: "JOURNAL_REVERSAL",
+      sourceType: "JOURNAL_REVERSAL",
+      sourceId: orig.id,
+      actorId: user.id,
+      lines: orig.lines.map((l) => ({
+        account: l.account_code,
+        debit: Number(l.credit || 0),
+        credit: Number(l.debit || 0),
+        memo: `Pembalik ${orig.journal_no}: ${reason}`,
+        cashFlowClass: l.cash_flow_class,
+        shiftId: l.shift_id,
+        orderId: l.order_id,
+        supplierId: l.supplier_id
+      }))
+    });
+    rev.reversal_of_id = orig.id;
+    appr.status = "USED";
+    addAudit(state, user.id, "JOURNAL_REVERSED", "journal_entries", orig.id);
+    return finish({ data: { journalEntryId: rev.id, journalNo: rev.journal_no } }) as T;
+  }
   if (pathname === "/periods" && method === "GET") {
     requireUser(state, "journals.view");
     return { data: state.periods.slice().reverse() } as T;
@@ -3310,7 +3568,37 @@ export async function handleStaticDemoRequest<T>(
   // --- APPROVALS & AUDIT ---
   if (pathname === "/approvals" && method === "GET") {
     requireUser(state, "approvals.view");
-    return { data: state.approvals } as T;
+    const st = qs.get("status");
+    const et = qs.get("entity_type");
+    const eid = qs.get("entity_id");
+    const filtered = state.approvals.filter(
+      (a) => (!st || a.status === st) && (!et || a.entity_type === et) && (!eid || String(a.entity_id) === eid)
+    );
+    return { data: filtered } as T;
+  }
+  if (pathname === "/approvals" && method === "POST") {
+    const user = requireUser(state);
+    const reason = String(body?.reason || "").trim();
+    if (reason.length < 3) throw new ApiError(422, "VALIDATION_ERROR", "Alasan pengajuan minimal 3 karakter.");
+    const created = {
+      id: nextId(state),
+      action_type: String(body?.action_type || ""),
+      entity_type: String(body?.entity_type || ""),
+      entity_id: String(body?.entity_id || ""),
+      entity_version: Number(body?.entity_version || 1),
+      amount: String(Math.round(Number(body?.amount || 0))),
+      requested_by: user.id,
+      requested_by_name: user.full_name,
+      reason,
+      status: "PENDING",
+      decided_by: null,
+      decided_by_name: null,
+      decision_note: null,
+      created_at: nowUtcStr()
+    };
+    state.approvals.unshift(created);
+    addAudit(state, user.id, "APPROVAL_REQUESTED", "approvals", created.id);
+    return finish({ data: created }) as T;
   }
   const approveMatch = pathname.match(/^\/approvals\/([^/]+)\/(approve|reject)$/);
   if (approveMatch && method === "POST") {

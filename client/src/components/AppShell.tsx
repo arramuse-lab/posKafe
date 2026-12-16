@@ -10,6 +10,7 @@ import {
   Moon,
   Package,
   Palette,
+  Receipt,
   RotateCcw,
   Settings,
   ShoppingBag,
@@ -33,6 +34,7 @@ export type AppRoute =
   | "dashboard"
   | "pos"
   | "tables"
+  | "transactions"
   | "kitchen"
   | "inventory"
   | "finance"
@@ -51,11 +53,12 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard Pemilik", icon: <LayoutDashboard size={18} />, anyPerms: ["dashboard.view"] },
   { id: "pos", label: "Kasir & Pesanan", icon: <ShoppingBag size={18} />, anyPerms: ["orders.create", "payments.create"] },
   { id: "tables", label: "Meja & Tagihan", icon: <UtensilsCrossed size={18} />, anyPerms: ["orders.view"] },
+  { id: "transactions", label: "Daftar Transaksi", icon: <Receipt size={18} />, anyPerms: ["orders.view", "payments.view"] },
   { id: "kitchen", label: "Layar Dapur", icon: <ChefHat size={18} />, anyPerms: ["kitchen.view"] },
   { id: "inventory", label: "Gudang & Stok", icon: <Package size={18} />, anyPerms: ["inventory.view"] },
   { id: "finance", label: "Keuangan & Laporan", icon: <Wallet size={18} />, anyPerms: ["journals.view", "reports.view", "purchases.view", "expenses.view"] },
   { id: "catalog", label: "Menu & Resep", icon: <BookOpen size={18} />, anyPerms: ["catalog.manage", "recipes.manage"] },
-  { id: "approvals", label: "Persetujuan & Audit", icon: <ClipboardCheck size={18} />, anyPerms: ["approvals.view", "audit.view"] },
+  { id: "approvals", label: "Otorisasi & Audit", icon: <ClipboardCheck size={18} />, anyPerms: ["approvals.view", "audit.view", "users.manage"] },
   { id: "settings", label: "Pengaturan & Pengguna", icon: <Settings size={18} />, anyPerms: ["settings.manage", "users.view"] }
 ];
 
