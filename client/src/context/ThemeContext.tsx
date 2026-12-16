@@ -35,7 +35,7 @@ export interface FlashPresetMeta {
 export const FLASH_PRESETS: FlashPresetMeta[] = [
   {
     id: "aurora-juara",
-    label: "Aurora Juara",
+    label: "Aurora",
     desc: "Langit senja indigo-plum berbinar, kartu kertas biru es & krem hangat, tipografi Fredoka + Nunito, dan tombol koral 3D.",
     defaults: {
       borderless: false,

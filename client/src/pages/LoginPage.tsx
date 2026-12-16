@@ -11,7 +11,7 @@ import {
   Sun
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { FLASH_PRESETS, FlashPresetId, useFlashTheme } from "../context/ThemeContext";
+import { FlashPresetId, useFlashTheme } from "../context/ThemeContext";
 import { apiFetch, IS_STATIC_DEMO } from "../lib/api";
 import { ErrorBanner, StatusBadge } from "../components/UiPrimitives";
 
@@ -46,7 +46,7 @@ const ROLE_SHORT_HINT: Record<string, string> = {
 };
 
 const PRESET_SHORT: Array<{ id: FlashPresetId; label: string; icon: React.ReactNode }> = [
-  { id: "aurora-juara", label: "Aurora Juara", icon: <Compass size={13} aria-hidden="true" /> },
+  { id: "aurora-juara", label: "Aurora", icon: <Compass size={13} aria-hidden="true" /> },
   { id: "liquid-glass", label: "Liquid Glass", icon: <Layers size={13} aria-hidden="true" /> },
   { id: "default-white", label: "White", icon: <Sun size={13} aria-hidden="true" /> },
   { id: "flat-box", label: "Flat Box", icon: <Square size={13} aria-hidden="true" /> },
@@ -107,11 +107,9 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const activePresetLabel = FLASH_PRESETS.find((p) => p.id === theme.preset)?.label || "Aurora Juara";
-
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* Top Aurora Header Bar (mirrors juarakelas.miralakids.com top navigation) */}
+      {/* Top Aurora Header Bar */}
       <header className="sticky top-0 z-30 flash-header">
         <div className="max-w-5xl mx-auto px-4 md:px-6 min-h-[62px] flex flex-wrap items-center justify-between gap-3 py-2">
           <div className="flex items-center gap-2.5">
@@ -126,13 +124,11 @@ export const LoginPage: React.FC = () => {
             >
               OO
             </div>
-            <div>
-              <div className="font-bold text-base leading-tight" style={{ fontFamily: "var(--font-display)", color: "var(--fg-primary)" }}>
-                Omon Omon POS
-              </div>
-              <div className="text-[10px] font-bold tracking-wider uppercase" style={{ color: "var(--fg-muted)" }}>
-                BY ARRAMUSE · {activePresetLabel}
-              </div>
+            <div
+              className="font-bold text-base leading-tight"
+              style={{ fontFamily: "var(--font-display)", color: "var(--fg-primary)" }}
+            >
+              Omon Omon POS
             </div>
           </div>
 
@@ -154,7 +150,7 @@ export const LoginPage: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 py-7 md:py-10 space-y-6">
-        {/* Hero Header + Scope Pills (modeled on #/akses & #/fitur) */}
+        {/* Hero Header + Scope Pills */}
         <section className="space-y-3.5">
           <div className="aurora-kicker">
             <Lock size={13} aria-hidden="true" />
@@ -180,7 +176,7 @@ export const LoginPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 2-Column Highlight Cards (Mint-Teal + Soft Plum, mirroring #/akses highlight row) */}
+        {/* 2-Column Highlight Cards (Mint-Teal + Soft Plum) */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Keunggulan sistem">
           <div className="aurora-mint-card p-5 flex items-start gap-3.5">
             <div
@@ -219,7 +215,74 @@ export const LoginPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Account Selector Grid (modeled on #/akses tier selector cards) */}
+        {/* Ice-Blue Paper Login Form Card (placed above Pilih akun cepat) */}
+        <section className="sheet p-6 md:p-7 space-y-5">
+          <div>
+            <h2 className="text-xl font-bold m-0">Masuk ke Omon Omon POS</h2>
+            <p className="text-sm mt-1 mb-0" style={{ color: "var(--fg-secondary)" }}>
+              Masukkan nama pengguna dan kata sandi sesuai peran kerja Anda. Akun yang dinonaktifkan oleh Pemilik atau Administrator akan ditolak saat login.
+            </p>
+          </div>
+
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="login-username" className="field-label">
+                  Nama Pengguna
+                </label>
+                <input
+                  id="login-username"
+                  type="text"
+                  className="field-input"
+                  placeholder="Contoh: pemilik, kasir1, admin"
+                  autoComplete="username"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="login-password" className="field-label">
+                  Kata Sandi
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  className="field-input"
+                  placeholder="Masukkan kata sandi akun"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <button
+              id="btn-login-submit"
+              type="submit"
+              className="btn btn-primary w-full text-base"
+              style={{ minHeight: "48px" }}
+              disabled={submitting}
+            >
+              <LogIn size={17} aria-hidden="true" />
+              {submitting ? "Memverifikasi Sesi..." : "Masuk sekarang"}
+            </button>
+          </form>
+
+          <div
+            className="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+            style={{ borderTop: "1px solid var(--border-hairline)", color: "var(--fg-muted)" }}
+          >
+            <span>Mata uang IDR · Zona waktu Asia/Jakarta (WIB) · Mode QRIS Simulasi</span>
+            <span>{IS_STATIC_DEMO ? "Mode Demo Statis (localStorage)" : "Server Node.js + MySQL 8.4"}</span>
+          </div>
+        </section>
+
+        {/* Account Selector Grid */}
         <section className="space-y-2.5" aria-label="Pilih akun karyawan demo">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -294,73 +357,6 @@ export const LoginPage: React.FC = () => {
                 </button>
               );
             })}
-          </div>
-        </section>
-
-        {/* Ice-Blue Paper Login Form Card (exact match to #/akses checkout card) */}
-        <section className="sheet p-6 md:p-7 space-y-5">
-          <div>
-            <h2 className="text-xl font-bold m-0">Masuk ke Omon Omon POS</h2>
-            <p className="text-sm mt-1 mb-0" style={{ color: "var(--fg-secondary)" }}>
-              Masukkan nama pengguna dan kata sandi sesuai peran kerja Anda. Akun yang dinonaktifkan oleh Pemilik atau Administrator akan ditolak saat login.
-            </p>
-          </div>
-
-          <ErrorBanner error={error} onDismiss={() => setError(null)} />
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="login-username" className="field-label">
-                  Nama Pengguna
-                </label>
-                <input
-                  id="login-username"
-                  type="text"
-                  className="field-input"
-                  placeholder="Contoh: pemilik, kasir1, admin"
-                  autoComplete="username"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="login-password" className="field-label">
-                  Kata Sandi
-                </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  className="field-input"
-                  placeholder="Masukkan kata sandi akun"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <button
-              id="btn-login-submit"
-              type="submit"
-              className="btn btn-primary w-full text-base"
-              style={{ minHeight: "48px" }}
-              disabled={submitting}
-            >
-              <LogIn size={17} aria-hidden="true" />
-              {submitting ? "Memverifikasi Sesi..." : "Masuk sekarang"}
-            </button>
-          </form>
-
-          <div
-            className="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-            style={{ borderTop: "1px solid var(--border-hairline)", color: "var(--fg-muted)" }}
-          >
-            <span>Mata uang IDR · Zona waktu Asia/Jakarta (WIB) · Mode QRIS Simulasi</span>
-            <span>{IS_STATIC_DEMO ? "Mode Demo Statis (localStorage)" : "Server Node.js + MySQL 8.4"}</span>
           </div>
         </section>
       </main>
