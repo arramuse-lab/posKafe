@@ -199,17 +199,25 @@ export const Modal: React.FC<{
   children: React.ReactNode;
   maxWidth?: string;
 }> = ({ open, title, onClose, children, maxWidth = "640px" }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
-    closeBtnRef.current?.focus();
+    if (!dialogRef.current?.contains(document.activeElement)) {
+      closeBtnRef.current?.focus();
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -226,6 +234,7 @@ export const Modal: React.FC<{
       aria-label={title}
     >
       <div
+        ref={dialogRef}
         className="sheet-modal w-full max-h-[90dvh] flex flex-col overflow-hidden"
         style={{ maxWidth }}
       >
@@ -238,7 +247,7 @@ export const Modal: React.FC<{
             ref={closeBtnRef}
             type="button"
             className="btn btn-secondary btn-sm"
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             aria-label="Tutup dialog"
           >
             <X size={16} aria-hidden="true" />
