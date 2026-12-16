@@ -1,6 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-export type FlashPresetId = "liquid-glass" | "default-white" | "flat-box" | "midnight-glass";
+export type FlashPresetId =
+  | "aurora-juara"
+  | "liquid-glass"
+  | "default-white"
+  | "flat-box"
+  | "midnight-glass";
 export type SidebarPosition = "left" | "right";
 
 export interface FlashThemeConfig {
@@ -28,6 +33,25 @@ export interface FlashPresetMeta {
 }
 
 export const FLASH_PRESETS: FlashPresetMeta[] = [
+  {
+    id: "aurora-juara",
+    label: "Aurora Juara",
+    desc: "Langit senja indigo-plum berbinar, kartu kertas biru es & krem hangat, tipografi Fredoka + Nunito, dan tombol koral 3D.",
+    defaults: {
+      borderless: false,
+      ambientGlow: true,
+      boxRadius: 20,
+      glassOpacity: 14,
+      glassBlur: 18,
+      colorCanvas: "#1f2252",
+      colorSurface: "#e9f2fc",
+      colorAccent: "#ff806b",
+      colorAccentHover: "#ff6b52",
+      colorHeading: "#ffffff",
+      colorBody: "#dbe5f4",
+      colorMuted: "#c6c4e6"
+    }
+  },
   {
     id: "liquid-glass",
     label: "Liquid Glass (iOS Clear)",
@@ -106,10 +130,10 @@ export const FLASH_PRESETS: FlashPresetMeta[] = [
   }
 ];
 
-const THEME_STORAGE_KEY = "omon_pos_flash_theme_v1";
+const THEME_STORAGE_KEY = "omon_pos_flash_theme_v2";
 
 export const DEFAULT_FLASH_THEME: FlashThemeConfig = {
-  preset: "liquid-glass",
+  preset: "aurora-juara",
   sidebarPosition: "left",
   ...FLASH_PRESETS[0].defaults
 };
@@ -131,7 +155,7 @@ function loadSavedTheme(): FlashThemeConfig {
     const raw = localStorage.getItem(THEME_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<FlashThemeConfig>;
-      const validPreset = FLASH_PRESETS.find((p) => p.id === parsed.preset) ? parsed.preset! : "liquid-glass";
+      const validPreset = FLASH_PRESETS.find((p) => p.id === parsed.preset) ? parsed.preset! : "aurora-juara";
       return {
         ...DEFAULT_FLASH_THEME,
         ...parsed,
@@ -150,17 +174,18 @@ function applyThemeToDocument(cfg: FlashThemeConfig) {
   const root = document.documentElement;
   const body = document.body;
 
+  const isAurora = cfg.preset === "aurora-juara";
   const isDark = cfg.preset === "midnight-glass";
   const isGlass = cfg.preset === "liquid-glass" || cfg.preset === "midnight-glass";
   const isFlat = cfg.preset === "flat-box";
   const borderless = cfg.borderless;
 
   const radius = Math.max(0, Math.min(24, Math.round(cfg.boxRadius)));
-  const ctrlRadius = isFlat ? 0 : Math.min(12, Math.max(0, Math.round(radius * 0.85)));
-  const smRadius = isFlat ? 0 : Math.max(4, Math.min(10, Math.round(radius * 0.75)));
+  const ctrlRadius = isFlat ? 0 : isAurora ? 12 : Math.min(12, Math.max(0, Math.round(radius * 0.85)));
+  const smRadius = isFlat ? 0 : isAurora ? 12 : Math.max(4, Math.min(10, Math.round(radius * 0.75)));
   const lgRadius = isFlat ? 0 : Math.min(24, radius + 4);
 
-  const blur = isGlass ? Math.max(0, Math.min(32, Math.round(cfg.glassBlur))) : 0;
+  const blur = isGlass || isAurora ? Math.max(0, Math.min(32, Math.round(cfg.glassBlur))) : 0;
   const opacityPct = Math.max(5, Math.min(100, Math.round(cfg.glassOpacity)));
   const alpha = isGlass ? Number((opacityPct / 100).toFixed(3)) : 1;
   const alphaLow = isGlass ? Math.max(0.04, Number((alpha * 0.48).toFixed(3))) : 1;
@@ -188,7 +213,26 @@ function applyThemeToDocument(cfg: FlashThemeConfig) {
   let btnSheen: string;
   let btnShadow: string;
 
-  if (isGlass) {
+  if (isAurora) {
+    // Juara Kelas Aurora system: dusk indigo glass shell + crisp ice-blue paper cards
+    glassBg = cfg.colorSurface || "#e9f2fc";
+    glassBgStrong = "rgba(28, 28, 72, 0.90)";
+    glassBgHeader = "rgba(31, 34, 82, 0.92)";
+    glassBgModal = "#e9f2fc";
+    bgSubtle = "rgba(255, 255, 255, 0.09)";
+    bgHover = "rgba(255, 255, 255, 0.14)";
+    inputBg = "#ffffff";
+    borderColor = borderless ? "transparent" : "#c8d9ec";
+    borderSubtle = "rgba(255, 255, 255, 0.20)";
+    borderStrong = "rgba(255, 255, 255, 0.30)";
+    highlight = "inset 0 1px 0 rgba(255, 255, 255, 0.72)";
+    shadow = "0 18px 40px -18px rgba(4, 12, 30, 0.72)";
+    shadowHover = "0 22px 46px -16px rgba(4, 12, 30, 0.80)";
+    backdrop = "none";
+    backdropHeader = `blur(${Math.max(12, blur)}px) saturate(160%)`;
+    btnSheen = "none";
+    btnShadow = "0 4px 0 #c95a4a";
+  } else if (isGlass) {
     if (isDark) {
       glassBg = `linear-gradient(145deg, rgba(${surfaceRgb}, ${alpha}) 0%, rgba(${surfaceRgb}, ${alphaLow}) 62%, rgba(148, 197, 255, ${alphaLow}) 100%)`;
       glassBgStrong = `linear-gradient(148deg, rgba(18, 28, 48, ${Math.min(0.92, alphaStrong + 0.42)}) 0%, rgba(12, 19, 34, ${Math.min(0.88, alphaStrong + 0.34)}) 100%)`;
@@ -206,7 +250,6 @@ function applyThemeToDocument(cfg: FlashThemeConfig) {
       shadow = "0 12px 32px rgba(0, 0, 0, 0.36), 0 2px 6px rgba(0, 0, 0, 0.22)";
       shadowHover = `0 18px 42px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(${accentRgb}, 0.22)`;
     } else {
-      // Crystal-clear Liquid Glass with high text readability for POS & accounting tables
       const sheetStart = Math.min(0.94, Number((alpha + 0.44).toFixed(3)));
       const sheetMid = Math.min(0.86, Number((alpha + 0.24).toFixed(3)));
       const sheetEnd = Math.min(0.90, Number((alpha + 0.32).toFixed(3)));
@@ -270,7 +313,7 @@ function applyThemeToDocument(cfg: FlashThemeConfig) {
 
   const vars: Record<string, string> = {
     "--bg-canvas": cfg.colorCanvas,
-    "--bg-surface": isDark ? "#111a2e" : cfg.colorSurface,
+    "--bg-surface": isAurora ? "#e9f2fc" : isDark ? "#111a2e" : cfg.colorSurface,
     "--bg-subtle": bgSubtle,
     "--bg-hover": bgHover,
     "--input-bg": inputBg,
@@ -280,16 +323,32 @@ function applyThemeToDocument(cfg: FlashThemeConfig) {
     "--accent": cfg.colorAccent,
     "--accent-hover": cfg.colorAccentHover,
     "--accent-rgb": accentRgb,
-    "--accent-soft": isDark ? `rgba(${accentRgb}, 0.20)` : `rgba(${accentRgb}, 0.11)`,
-    "--accent-fg": "#ffffff",
-    "--warm": isDark ? "#fb923c" : "#c2410c",
-    "--warm-hover": isDark ? "#f97316" : "#9a3412",
-    "--warm-soft": isDark ? "rgba(251, 146, 60, 0.18)" : "rgba(234, 88, 12, 0.11)",
-    "--warm-fg": "#ffffff",
-    "--danger": isDark ? "#f87171" : "#dc2626",
-    "--danger-soft": isDark ? "rgba(248, 113, 113, 0.18)" : "rgba(220, 38, 38, 0.10)",
-    "--success": isDark ? "#4ade80" : "#15803d",
-    "--success-soft": isDark ? "rgba(74, 222, 128, 0.16)" : "rgba(22, 163, 74, 0.12)",
+    "--accent-soft": isAurora
+      ? "rgba(255, 128, 107, 0.18)"
+      : isDark
+        ? `rgba(${accentRgb}, 0.20)`
+        : `rgba(${accentRgb}, 0.11)`,
+    "--accent-fg": isAurora ? "#1b2a4e" : "#ffffff",
+    "--warm": isAurora ? "#f7c76c" : isDark ? "#fb923c" : "#c2410c",
+    "--warm-hover": isAurora ? "#f2b84b" : isDark ? "#f97316" : "#9a3412",
+    "--warm-soft": isAurora
+      ? "rgba(247, 199, 108, 0.22)"
+      : isDark
+        ? "rgba(251, 146, 60, 0.18)"
+        : "rgba(234, 88, 12, 0.11)",
+    "--warm-fg": isAurora ? "#1b2a4e" : "#ffffff",
+    "--danger": isAurora ? "#ff9b95" : isDark ? "#f87171" : "#dc2626",
+    "--danger-soft": isAurora
+      ? "rgba(168, 50, 43, 0.28)"
+      : isDark
+        ? "rgba(248, 113, 113, 0.18)"
+        : "rgba(220, 38, 38, 0.10)",
+    "--success": isAurora ? "#1b2a4e" : isDark ? "#4ade80" : "#15803d",
+    "--success-soft": isAurora
+      ? "#a9dccb"
+      : isDark
+        ? "rgba(74, 222, 128, 0.16)"
+        : "rgba(22, 163, 74, 0.12)",
     "--border-hairline": borderSubtle,
     "--border-strong": borderStrong,
     "--radius-sm": `${smRadius}px`,
@@ -316,6 +375,7 @@ function applyThemeToDocument(cfg: FlashThemeConfig) {
   root.style.colorScheme = isDark ? "dark" : "light";
 
   body.classList.remove(
+    "flash-preset-aurora-juara",
     "flash-preset-liquid-glass",
     "flash-preset-default-white",
     "flash-preset-flat-box",
@@ -326,7 +386,7 @@ function applyThemeToDocument(cfg: FlashThemeConfig) {
   );
   body.classList.add("flash-body", `flash-preset-${cfg.preset}`);
   if (cfg.borderless) body.classList.add("flash-borderless");
-  if (cfg.ambientGlow && isGlass) body.classList.add("flash-ambient-glow");
+  if (cfg.ambientGlow && (isGlass || isAurora)) body.classList.add("flash-ambient-glow");
   if (isDark) body.classList.add("flash-dark");
 }
 

@@ -490,6 +490,14 @@ body.flash-ambient-glow.flash-preset-midnight-glass {
     border: 1px solid rgba(15, 23, 42, 0.12);
   }
 
+  .flash-preset-swatch--aurora-juara {
+    background:
+      radial-gradient(circle at 78% 72%, rgba(247, 199, 108, 0.55), transparent 54%),
+      linear-gradient(155deg, #1f2252 0%, #4a2e62 58%, #9c5448 100%);
+    border-color: rgba(255, 255, 255, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
   .flash-preset-swatch--liquid-glass {
     background:
       linear-gradient(135deg, rgba(255, 255, 255, 0.65), rgba(226, 232, 240, 0.45)),
@@ -542,7 +550,7 @@ body.flash-ambient-glow.flash-preset-midnight-glass {
     background-color: var(--accent);
     background-image: var(--flash-btn-sheen);
     box-shadow: var(--flash-btn-shadow);
-    color: #ffffff;
+    color: var(--accent-fg);
   }
 
   /* Segmented tabs */
@@ -572,7 +580,381 @@ body.flash-ambient-glow.flash-preset-midnight-glass {
     background-image: var(--flash-btn-sheen);
     border-color: transparent;
     box-shadow: var(--flash-btn-shadow);
+    color: var(--accent-fg);
+  }
+
+  /* =====================================================================
+   * AURORA JUARA DESIGN SYSTEM (inspired by juarakelas.miralakids.com)
+   * Dusk indigo-plum-sunset sky + starfield + Ice-Blue & Warm Cream cards
+   * + Fredoka/Nunito typography + 3D coral & gold tactile controls
+   * ===================================================================== */
+  body.flash-preset-aurora-juara {
+    --font-display: "Fredoka", "Nunito", system-ui, -apple-system, sans-serif;
+    --font-sans: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
+    font-size: 15.5px;
+    background-color: #1f2252;
+    background-image:
+      radial-gradient(1.5px 1.5px at 8% 14%, rgba(255, 255, 255, 0.32) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 22% 36%, rgba(247, 199, 108, 0.36) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 38% 12%, rgba(255, 255, 255, 0.24) 50%, transparent 100%),
+      radial-gradient(2px 2px at 64% 18%, rgba(255, 255, 255, 0.28) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 78% 30%, rgba(247, 199, 108, 0.32) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 91% 16%, rgba(255, 255, 255, 0.26) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 14% 72%, rgba(255, 255, 255, 0.22) 50%, transparent 100%),
+      radial-gradient(2px 2px at 84% 76%, rgba(255, 255, 255, 0.22) 50%, transparent 100%),
+      radial-gradient(ellipse 68% 44% at 50% 100%, rgba(247, 199, 108, 0.24), transparent 72%),
+      linear-gradient(180deg, #1f2252 0%, #3a2b6a 46%, #5e3462 76%, #9c5448 100%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    min-height: 100dvh;
+    color: #dbe5f4;
+  }
+
+  body.flash-preset-aurora-juara h1,
+  body.flash-preset-aurora-juara h2,
+  body.flash-preset-aurora-juara h3,
+  body.flash-preset-aurora-juara h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  /* Signature Aurora utility surfaces */
+  .aurora-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  body.flash-preset-aurora-juara .aurora-kicker {
+    color: #91d7df;
+  }
+
+  body.flash-preset-aurora-juara .sheet .aurora-kicker,
+  body.flash-preset-aurora-juara .sheet-modal .aurora-kicker {
+    color: #2459a8;
+  }
+
+  .aurora-highlight {
+    display: inline-block;
+    padding: 0.04em 0.38em;
+    border-radius: 10px;
+    background-color: #f7c76c;
+    color: #1b2a4e;
+    font-weight: 700;
+  }
+
+  .aurora-highlight-coral {
+    display: inline-block;
+    padding: 0.04em 0.38em;
+    border-radius: 10px;
+    background-color: #ff806b;
+    color: #1b2a4e;
+    font-weight: 700;
+  }
+
+  .aurora-glass-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-hairline);
+    color: var(--fg-primary);
+  }
+
+  body.flash-preset-aurora-juara .aurora-glass-pill {
+    background-color: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #f3f1ff;
+  }
+
+  .aurora-mint-card {
+    background-color: #a9dccb;
+    color: #1b2a4e;
+    border: 1px solid #86c7b3;
+    border-radius: 20px;
+    --fg-primary: #1b2a4e;
+    --fg-secondary: #243b55;
+    --fg-muted: #2d4c5c;
+  }
+
+  .aurora-plum-card {
+    background-color: rgba(156, 111, 147, 0.44);
     color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 20px;
+    --fg-primary: #ffffff;
+    --fg-secondary: #f3f1ff;
+    --fg-muted: #e6ddf2;
+  }
+
+  body:not(.flash-preset-aurora-juara) .aurora-plum-card {
+    background-color: var(--accent-soft);
+    color: var(--fg-primary);
+    border-color: var(--border-hairline);
+    --fg-primary: inherit;
+    --fg-secondary: inherit;
+    --fg-muted: inherit;
+  }
+
+  .aurora-cream-card {
+    background-color: #fff4de;
+    color: #1b2a4e;
+    border: 2px solid #efd8b0;
+    border-radius: 20px;
+    --fg-primary: #1b2a4e;
+    --fg-secondary: #3a2d4f;
+    --fg-muted: #5a4c6e;
+  }
+
+  /* Scoped dark-ink paper tokens inside .sheet & .sheet-modal on Aurora sky */
+  body.flash-preset-aurora-juara .sheet,
+  body.flash-preset-aurora-juara .sheet-modal {
+    --fg-primary: #1b2a4e;
+    --fg-secondary: #39466b;
+    --fg-muted: #55618a;
+    --accent: #2459a8;
+    --accent-hover: #1b4485;
+    --accent-soft: #dceafa;
+    --accent-fg: #ffffff;
+    --warm: #9a3412;
+    --warm-hover: #7c2d12;
+    --warm-soft: #fff4de;
+    --warm-fg: #1b2a4e;
+    --danger: #a8322b;
+    --danger-soft: #fdeae7;
+    --success: #17734b;
+    --success-soft: #e2f5ec;
+    --bg-surface: #ffffff;
+    --bg-subtle: #fff4de;
+    --bg-hover: #dceafa;
+    --input-bg: #ffffff;
+    --border-hairline: #c8d9ec;
+    --border-strong: #9eb7d6;
+    background-color: #e9f2fc;
+    border: 1px solid #c8d9ec;
+    border-radius: 20px;
+    color: #1b2a4e;
+  }
+
+  body.flash-preset-aurora-juara .sheet-modal {
+    border-radius: 24px;
+    box-shadow: 0 28px 64px -16px rgba(4, 12, 30, 0.72);
+  }
+
+  body.flash-preset-aurora-juara .sheet .sheet,
+  body.flash-preset-aurora-juara .sheet-modal .sheet {
+    background-color: #ffffff;
+    box-shadow: 0 6px 18px -12px rgba(27, 42, 78, 0.22);
+    border-radius: 16px;
+  }
+
+  body.flash-preset-aurora-juara .sheet .sheet-subtle,
+  body.flash-preset-aurora-juara .sheet-modal .sheet-subtle {
+    background-color: #fff4de;
+    border-color: #efd8b0;
+    border-radius: 16px;
+    color: #1b2a4e;
+  }
+
+  /* Tactile 3D Coral & Gold Buttons in Aurora Juara */
+  body.flash-preset-aurora-juara .btn {
+    border-radius: 14px;
+    font-weight: 800;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+  }
+
+  body.flash-preset-aurora-juara .btn-primary {
+    background-color: #ff806b;
+    background-image: none;
+    color: #1b2a4e;
+    border: 1px solid #e06a56;
+    box-shadow: 0 4px 0 #c95a4a;
+  }
+
+  body.flash-preset-aurora-juara .btn-primary:hover:not(:disabled) {
+    background-color: #ff7059;
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 #c95a4a;
+  }
+
+  body.flash-preset-aurora-juara .btn-primary:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #c95a4a;
+  }
+
+  body.flash-preset-aurora-juara .btn-warm {
+    background-color: #f7c76c;
+    background-image: none;
+    color: #1b2a4e;
+    border: 1px solid #ddb050;
+    box-shadow: 0 4px 0 #c79430;
+  }
+
+  body.flash-preset-aurora-juara .btn-warm:hover:not(:disabled) {
+    background-color: #f4be55;
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 #c79430;
+  }
+
+  body.flash-preset-aurora-juara .btn-warm:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #c79430;
+  }
+
+  body.flash-preset-aurora-juara .btn-danger {
+    background-color: #c93b32;
+    background-image: none;
+    color: #ffffff;
+    box-shadow: 0 4px 0 #8f221b;
+  }
+
+  /* Secondary buttons: translucent glass pill on dark canvas, crisp white paper inside cards */
+  body.flash-preset-aurora-juara .btn-secondary {
+    background: rgba(255, 255, 255, 0.13);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    box-shadow: none;
+  }
+
+  body.flash-preset-aurora-juara .btn-secondary:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.42);
+  }
+
+  body.flash-preset-aurora-juara .sheet .btn-secondary,
+  body.flash-preset-aurora-juara .sheet-modal .btn-secondary,
+  body.flash-preset-aurora-juara .aurora-mint-card .btn-secondary,
+  body.flash-preset-aurora-juara .aurora-cream-card .btn-secondary {
+    background: #ffffff;
+    color: #1b2a4e;
+    border: 1.5px solid #c8d9ec;
+  }
+
+  body.flash-preset-aurora-juara .sheet .btn-secondary:hover:not(:disabled),
+  body.flash-preset-aurora-juara .sheet-modal .btn-secondary:hover:not(:disabled) {
+    background: #fff4de;
+    border-color: #ff806b;
+    color: #1b2a4e;
+  }
+
+  /* Crisp white rounded inputs everywhere in Aurora Juara (like #/akses form) */
+  body.flash-preset-aurora-juara .field-input {
+    background-color: #ffffff;
+    color: #1b2a4e;
+    border: 1.5px solid #c8d9ec;
+    border-radius: 12px;
+  }
+
+  body.flash-preset-aurora-juara .field-input::placeholder {
+    color: #71809e;
+  }
+
+  body.flash-preset-aurora-juara .field-input:focus {
+    border-color: #ff806b;
+    box-shadow: 0 0 0 3px rgba(255, 128, 107, 0.26);
+  }
+
+  /* Aurora Navigation Sidebar & Top Bar */
+  body.flash-preset-aurora-juara .flash-header {
+    background: rgba(31, 34, 82, 0.92);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 8px 24px -16px rgba(4, 12, 30, 0.72);
+    color: #ffffff;
+  }
+
+  body.flash-preset-aurora-juara .flash-sidebar {
+    background: rgba(26, 26, 68, 0.88);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 10px 0 34px -18px rgba(4, 12, 30, 0.75);
+    color: #f3f1ff;
+  }
+
+  body.flash-preset-aurora-juara .flash-nav-item {
+    border-radius: 14px;
+    color: #dbe5f4;
+    font-weight: 700;
+  }
+
+  body.flash-preset-aurora-juara .flash-nav-item:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+
+  body.flash-preset-aurora-juara .flash-nav-item.is-active {
+    background-color: #ff806b;
+    background-image: none;
+    color: #1b2a4e;
+    box-shadow: 0 3px 0 #c95a4a;
+  }
+
+  /* Aurora Pill Tabs (matching #/fitur jump pills & #/akses duration pills) */
+  body.flash-preset-aurora-juara .flash-tab {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.10);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #f3f1ff;
+    font-weight: 700;
+  }
+
+  body.flash-preset-aurora-juara .flash-tab:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: #f7c76c;
+    color: #ffffff;
+  }
+
+  body.flash-preset-aurora-juara .sheet .flash-tab {
+    background: #ffffff;
+    border-color: #c8d9ec;
+    color: #1b2a4e;
+  }
+
+  body.flash-preset-aurora-juara .flash-tab.is-active {
+    background-color: #ff806b;
+    background-image: none;
+    border-color: #e06a56;
+    color: #1b2a4e;
+    box-shadow: 0 3px 0 #c95a4a;
+  }
+
+  /* Aurora Tables inside Ice-Blue Paper */
+  body.flash-preset-aurora-juara .ledger-table th {
+    background-color: #dceafa;
+    color: #39466b;
+    border-bottom: 1.5px solid #c8d9ec;
+  }
+
+  body.flash-preset-aurora-juara .ledger-table td {
+    background-color: #ffffff;
+    color: #1b2a4e;
+    border-bottom: 1px solid #d9e6f5;
+  }
+
+  body.flash-preset-aurora-juara .ledger-table tbody tr:hover td {
+    background-color: #fff9ec;
+  }
+
+  /* Aurora Floating Account Trigger (white pill like "Masuk" in #/akses header) */
+  body.flash-preset-aurora-juara .aurora-account-trigger {
+    background-color: #ffffff !important;
+    border-color: #c8d9ec !important;
+    color: #1b2a4e !important;
+    --fg-primary: #1b2a4e;
+    --fg-muted: #55618a;
+  }
+
+  body.flash-preset-aurora-juara .aurora-account-trigger:hover {
+    background-color: #fff4de !important;
   }
 }
 

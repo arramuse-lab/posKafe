@@ -50,8 +50,11 @@ export const DashboardPage: React.FC<{
       {/* Header & Date Filter */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold m-0">Dashboard Pemilik</h1>
-          <p className="text-sm mt-1 mb-0" style={{ color: "var(--fg-secondary)" }}>
+          <div className="aurora-kicker">RINGKASAN EKSEKUTIF · AKRUAL &amp; KAS</div>
+          <h1 className="text-2xl sm:text-3xl font-bold m-0 mt-1">
+            Dashboard <span className="aurora-highlight">Pemilik</span>
+          </h1>
+          <p className="text-sm mt-1.5 mb-0" style={{ color: "var(--fg-secondary)" }}>
             Ringkasan omzet akrual, penerimaan uang nyata, posisi kas/bank, persediaan, dan rekonsiliasi buku besar.
           </p>
         </div>
@@ -97,19 +100,23 @@ export const DashboardPage: React.FC<{
         <EmptyState title="Belum ada data" />
       ) : (
         <>
-          {/* Reconciliation Status Banner */}
+          {/* Reconciliation Status Banner (Mint-Teal highlight card when balanced) */}
           <div
-            className="sheet px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-            style={{
-              backgroundColor: data.reconciliation_ok ? "var(--success-soft)" : "var(--danger-soft)",
-              borderColor: data.reconciliation_ok ? "var(--success)" : "var(--danger)"
-            }}
+            className={`${data.reconciliation_ok ? "aurora-mint-card" : "sheet"} px-4 py-3.5 flex flex-wrap items-center justify-between gap-3`}
+            style={
+              data.reconciliation_ok
+                ? undefined
+                : {
+                    backgroundColor: "var(--danger-soft)",
+                    borderColor: "var(--danger)"
+                  }
+            }
           >
-            <div className="flex items-center gap-2 text-sm font-semibold">
+            <div className="flex items-center gap-2.5 text-sm font-bold">
               {data.reconciliation_ok ? (
-                <CheckCircle2 size={18} style={{ color: "var(--success)" }} aria-hidden="true" />
+                <CheckCircle2 size={19} style={{ color: "#17734b" }} aria-hidden="true" />
               ) : (
-                <AlertTriangle size={18} style={{ color: "var(--danger)" }} aria-hidden="true" />
+                <AlertTriangle size={19} style={{ color: "var(--danger)" }} aria-hidden="true" />
               )}
               <span>
                 {data.reconciliation_ok
@@ -129,7 +136,7 @@ export const DashboardPage: React.FC<{
           {/* Primary KPI Matrix (shared hairline grid, escapes card prison) */}
           <section className="sheet overflow-hidden" aria-label="Indikator kinerja utama">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)]">
-              <div className="p-4">
+              <div className="p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
                 <div className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
                   Penjualan Bersih (Omzet)
                 </div>

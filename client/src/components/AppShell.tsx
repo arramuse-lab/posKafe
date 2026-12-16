@@ -4,6 +4,8 @@ import {
   ChefHat,
   ChevronDown,
   ClipboardCheck,
+  Compass,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -14,7 +16,6 @@ import {
   RotateCcw,
   Settings,
   ShoppingBag,
-  Sparkles,
   Square,
   Sun,
   UserCog,
@@ -63,7 +64,8 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 const PRESET_ICON: Record<FlashPresetId, React.ReactNode> = {
-  "liquid-glass": <Sparkles size={14} aria-hidden="true" />,
+  "aurora-juara": <Compass size={14} aria-hidden="true" />,
+  "liquid-glass": <Layers size={14} aria-hidden="true" />,
   "default-white": <Sun size={14} aria-hidden="true" />,
   "flat-box": <Square size={14} aria-hidden="true" />,
   "midnight-glass": <Moon size={14} aria-hidden="true" />
@@ -165,12 +167,12 @@ export const AppShell: React.FC<{
           style={{ borderBottom: "1px solid var(--border-hairline)" }}
         >
           <div
-            className="w-9 h-9 rounded-lg flex items-center justify-center font-extrabold text-sm shrink-0"
+            className="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0"
             style={{
               backgroundColor: "var(--accent)",
               backgroundImage: "var(--flash-btn-sheen)",
               boxShadow: "var(--flash-btn-shadow)",
-              color: "#ffffff"
+              color: "var(--accent-fg)"
             }}
             aria-hidden="true"
           >
@@ -186,7 +188,7 @@ export const AppShell: React.FC<{
           </div>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
           {visibleNav.map((item) => {
             const active = item.id === activeRoute;
             return (
@@ -207,17 +209,19 @@ export const AppShell: React.FC<{
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-4 md:px-6 min-h-[60px] flash-header">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-4 md:px-6 min-h-[62px] flash-header">
           <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm lg:hidden"
-              onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Buka menu navigasi"
-              aria-expanded={mobileOpen}
-            >
-              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
+            <div className="lg:hidden">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setMobileOpen((v) => !v)}
+                aria-label="Buka menu navigasi"
+                aria-expanded={mobileOpen}
+              >
+                {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+            </div>
             <span
               className="font-extrabold text-sm sm:text-base lg:hidden whitespace-nowrap"
               style={{ fontFamily: "var(--font-display)", color: "var(--fg-primary)" }}
@@ -225,7 +229,7 @@ export const AppShell: React.FC<{
               Omon Omon POS
             </span>
             <span
-              className="hidden lg:inline text-sm font-bold truncate"
+              className="hidden lg:inline text-base font-bold truncate"
               style={{ fontFamily: "var(--font-display)", color: "var(--fg-primary)" }}
             >
               {visibleNav.find((n) => n.id === activeRoute)?.label ?? "Omon Omon POS"}
@@ -265,7 +269,7 @@ export const AppShell: React.FC<{
                   id="btn-account-menu"
                   type="button"
                   onClick={() => setAccountMenuOpen((v) => !v)}
-                  className="flex items-center gap-2 rounded-full pl-1 pr-2.5 py-1 transition-colors hover:bg-[var(--bg-hover)]"
+                  className="aurora-account-trigger flex items-center gap-2 rounded-full pl-1 pr-2.5 py-1 transition-colors hover:bg-[var(--bg-hover)]"
                   style={{
                     minHeight: "40px",
                     backgroundColor: accountMenuOpen ? "var(--bg-subtle)" : "var(--bg-surface)",
@@ -279,7 +283,7 @@ export const AppShell: React.FC<{
                 >
                   <div
                     className="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0"
-                    style={{ backgroundColor: "var(--accent)", color: "#ffffff" }}
+                    style={{ backgroundColor: "var(--accent)", color: "var(--accent-fg)" }}
                     aria-hidden="true"
                   >
                     {getInitials(user.full_name || user.username || "U")}
@@ -298,23 +302,14 @@ export const AppShell: React.FC<{
                     id="account-menu-panel"
                     role="menu"
                     aria-label="Menu akun pengguna"
-                    className="absolute right-0 mt-2 z-50 w-[min(19rem,calc(100vw-1.5rem))] p-3 space-y-2.5 rounded-xl"
-                    style={{
-                      backgroundColor: "var(--bg-surface)",
-                      border: "1px solid var(--border-hairline)",
-                      boxShadow: "0 18px 40px -12px rgba(15, 23, 42, 0.25), 0 4px 12px -4px rgba(15, 23, 42, 0.1)"
-                    }}
+                    className="sheet-modal absolute right-0 mt-2 z-50 w-[min(19rem,calc(100vw-1.5rem))] p-3 space-y-2.5"
                   >
                     <div
-                      className="p-2.5 rounded-lg flex items-center gap-2.5"
-                      style={{
-                        backgroundColor: "var(--bg-subtle)",
-                        border: "1px solid var(--border-hairline)"
-                      }}
+                      className="sheet-subtle p-2.5 flex items-center gap-2.5"
                     >
                       <div
                         className="w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0"
-                        style={{ backgroundColor: "var(--accent)", color: "#ffffff" }}
+                        style={{ backgroundColor: "var(--accent)", color: "var(--accent-fg)" }}
                         aria-hidden="true"
                       >
                         {getInitials(user.full_name || user.username || "U")}
@@ -334,7 +329,7 @@ export const AppShell: React.FC<{
                             setAccountMenuOpen(false);
                             setProfileOpen(true);
                           }}
-                          className="text-[11px] font-semibold mt-0.5 inline-flex items-center gap-1 hover:underline"
+                          className="text-[11px] font-bold mt-0.5 inline-flex items-center gap-1 hover:underline"
                           style={{ color: "var(--accent)" }}
                         >
                           <UserCog size={11} aria-hidden="true" /> Profil &amp; Tugas Saya

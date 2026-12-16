@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { Lock, LogIn, Moon, Sparkles, Square, Sun } from "lucide-react";
+import {
+  CheckCircle2,
+  Compass,
+  Layers,
+  Lock,
+  LogIn,
+  Moon,
+  ShieldCheck,
+  Square,
+  Sun
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { FLASH_PRESETS, FlashPresetId, useFlashTheme } from "../context/ThemeContext";
 import { apiFetch, IS_STATIC_DEMO } from "../lib/api";
@@ -36,7 +46,8 @@ const ROLE_SHORT_HINT: Record<string, string> = {
 };
 
 const PRESET_SHORT: Array<{ id: FlashPresetId; label: string; icon: React.ReactNode }> = [
-  { id: "liquid-glass", label: "Liquid Glass", icon: <Sparkles size={13} aria-hidden="true" /> },
+  { id: "aurora-juara", label: "Aurora Juara", icon: <Compass size={13} aria-hidden="true" /> },
+  { id: "liquid-glass", label: "Liquid Glass", icon: <Layers size={13} aria-hidden="true" /> },
   { id: "default-white", label: "White", icon: <Sun size={13} aria-hidden="true" /> },
   { id: "flat-box", label: "Flat Box", icon: <Square size={13} aria-hidden="true" /> },
   { id: "midnight-glass", label: "Midnight", icon: <Moon size={13} aria-hidden="true" /> }
@@ -76,7 +87,7 @@ export const LoginPage: React.FC = () => {
         setAccounts(mapped);
       })
       .catch(() => {
-        // Production environment disables demo-accounts endpoint; keep fallback clean
+        // Production disables demo-accounts endpoint; keep fallback clean
       });
     return () => {
       cancelled = true;
@@ -96,128 +107,138 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const activePresetLabel = FLASH_PRESETS.find((p) => p.id === theme.preset)?.label || "Liquid Glass";
+  const activePresetLabel = FLASH_PRESETS.find((p) => p.id === theme.preset)?.label || "Aurora Juara";
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center p-4 md:p-6 gap-4">
-      {/* Compact FlashSEO Theme Switcher Strip */}
-      <div className="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs font-semibold" style={{ color: "var(--fg-muted)" }}>
-          Gaya Antarmuka: <strong style={{ color: "var(--fg-primary)" }}>{activePresetLabel}</strong>
-        </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pilih gaya tema">
-          {PRESET_SHORT.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPreset(p.id)}
-              className={`flash-tab ${theme.preset === p.id ? "is-active" : ""}`}
-              style={{ minHeight: "34px", padding: "0.25rem 0.7rem", fontSize: "0.78rem" }}
+    <div className="min-h-dvh flex flex-col">
+      {/* Top Aurora Header Bar (mirrors juarakelas.miralakids.com top navigation) */}
+      <header className="sticky top-0 z-30 flash-header">
+        <div className="max-w-5xl mx-auto px-4 md:px-6 min-h-[62px] flex flex-wrap items-center justify-between gap-3 py-2">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-xs shrink-0"
+              style={{
+                backgroundColor: "var(--accent)",
+                color: "var(--accent-fg)",
+                boxShadow: "var(--flash-btn-shadow)"
+              }}
+              aria-hidden="true"
             >
-              {p.icon} {p.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-12 sheet overflow-hidden">
-        {/* Left Identity Panel (FlashSEO Crystal Blue Glass Card) */}
-        <section
-          className="md:col-span-5 p-6 md:p-8 flex flex-col justify-between"
-          style={{
-            background: "linear-gradient(155deg, var(--accent) 0%, var(--accent-hover) 100%)",
-            color: "#ffffff"
-          }}
-        >
-          <div>
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-90">
-              <Lock size={14} aria-hidden="true" />
-              <span>{IS_STATIC_DEMO ? "Pratinjau Online (GitHub Pages)" : "Sistem Terintegrasi"}</span>
+              OO
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold mt-3 mb-2 text-white" style={{ color: "#ffffff" }}>
-              Omon Omon POS
-            </h1>
-            <p className="text-sm opacity-95 m-0 leading-relaxed">
-              Sekali memasukkan transaksi di kasir, dapur, atau gudang, seluruh kartu stok resep dan pembukuan berpasangan diperbarui secara serentak.
-            </p>
-            {IS_STATIC_DEMO && (
-              <p
-                className="text-xs mt-4 mb-0 p-3 rounded-lg leading-relaxed"
-                style={{ backgroundColor: "rgba(255,255,255,0.16)", border: "1px solid rgba(255,255,255,0.26)" }}
-              >
-                Mode Demo Statis berjalan di browser Anda dengan data awal skenario Bagian 11. Anda dapat menguji pengaturan aktif/nonaktif akun karyawan, editor profil, serta tema Liquid Glass secara langsung.
-              </p>
-            )}
+            <div>
+              <div className="font-bold text-base leading-tight" style={{ fontFamily: "var(--font-display)", color: "var(--fg-primary)" }}>
+                Omon Omon POS
+              </div>
+              <div className="text-[10px] font-bold tracking-wider uppercase" style={{ color: "var(--fg-muted)" }}>
+                BY ARRAMUSE · {activePresetLabel}
+              </div>
+            </div>
           </div>
-          <div className="mt-8 pt-4 text-xs opacity-85" style={{ borderTop: "1px solid rgba(255,255,255,0.22)" }}>
-            Mata uang IDR · Zona waktu Asia/Jakarta (WIB) · Mode QRIS Simulasi
+
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilih gaya tema">
+            {PRESET_SHORT.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPreset(p.id)}
+                className={`flash-tab ${theme.preset === p.id ? "is-active" : ""}`}
+                style={{ minHeight: "34px", padding: "0.25rem 0.72rem", fontSize: "0.76rem" }}
+              >
+                {p.icon} {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 py-7 md:py-10 space-y-6">
+        {/* Hero Header + Scope Pills (modeled on #/akses & #/fitur) */}
+        <section className="space-y-3.5">
+          <div className="aurora-kicker">
+            <Lock size={13} aria-hidden="true" />
+            <span>{IS_STATIC_DEMO ? "AKSES DEMO INTERAKTIF · GITHUB PAGES" : "AKSES OPERASIONAL RESTORAN"}</span>
+          </div>
+
+          <h1
+            className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight m-0 leading-[1.15]"
+            style={{ fontFamily: "var(--font-display)", color: "var(--fg-primary)" }}
+          >
+            Satu akses, semua <span className="aurora-highlight">operasional</span> terhubung.
+          </h1>
+
+          <p className="text-sm sm:text-base m-0 max-w-2xl leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+            Sekali mencatat pesanan di kasir, layar dapur, gudang bahan resep, hingga pembukuan berpasangan diperbarui serentak tanpa selisih.
+          </p>
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <span className="aurora-glass-pill">Kasir &amp; Meja</span>
+            <span className="aurora-glass-pill">Layar Dapur KDS</span>
+            <span className="aurora-glass-pill">Stok Resep Perpetual</span>
+            <span className="aurora-glass-pill">QRIS &amp; Pembukuan</span>
           </div>
         </section>
 
-        {/* Right Form Panel */}
-        <section className="md:col-span-7 p-6 md:p-8 space-y-5">
-          <div>
-            <h2 className="text-xl font-bold m-0">Masuk ke Sistem</h2>
-            <p className="text-sm mt-1 mb-0" style={{ color: "var(--fg-secondary)" }}>
-              Gunakan akun sesuai peran kerja Anda. Akun yang dinonaktifkan oleh Pemilik atau Administrator tidak dapat masuk sampai diaktifkan kembali.
-            </p>
+        {/* 2-Column Highlight Cards (Mint-Teal + Soft Plum, mirroring #/akses highlight row) */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Keunggulan sistem">
+          <div className="aurora-mint-card p-5 flex items-start gap-3.5">
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: "#ffffff", color: "#17734b" }}
+              aria-hidden="true"
+            >
+              <CheckCircle2 size={22} />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-bold m-0" style={{ color: "#1b2a4e" }}>
+                Satu transaksi, semua laporan langsung cocok
+              </h2>
+              <p className="text-xs sm:text-sm m-0 leading-relaxed" style={{ color: "#243b55" }}>
+                Omzet, HPP resep rata-rata bergerak, kartu stok, kas laci, dan neraca berpasangan tercatat otomatis dalam satu alur.
+              </p>
+            </div>
           </div>
 
-          <ErrorBanner error={error} onDismiss={() => setError(null)} />
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label htmlFor="login-username" className="field-label">
-                Nama Pengguna
-              </label>
-              <input
-                id="login-username"
-                type="text"
-                className="field-input"
-                autoComplete="username"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="login-password" className="field-label">
-                Kata Sandi
-              </label>
-              <input
-                id="login-password"
-                type="password"
-                className="field-input"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-
-            <button
-              id="btn-login-submit"
-              type="submit"
-              className="btn btn-primary w-full"
-              disabled={submitting}
+          <div className="aurora-plum-card p-5 flex items-start gap-3.5">
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: "rgba(255, 255, 255, 0.16)", color: "#f7c76c" }}
+              aria-hidden="true"
             >
-              <LogIn size={16} aria-hidden="true" />
-              {submitting ? "Memverifikasi Sesi..." : "Masuk"}
-            </button>
-          </form>
-
-          <div className="pt-4" style={{ borderTop: "1px solid var(--border-hairline)" }}>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
-                Akun Karyawan &amp; Demo (Sandi bawaan: OmonPassword123!)
-              </div>
-              <span className="text-[11px]" style={{ color: "var(--fg-muted)" }}>
-                {accounts.filter((a) => a.is_active).length} aktif · {accounts.filter((a) => !a.is_active).length} nonaktif
-              </span>
+              <ShieldCheck size={22} />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {accounts.map((acc) => (
+            <div className="space-y-1">
+              <h2 className="text-base font-bold m-0" style={{ color: "var(--fg-primary)" }}>
+                Otorisasi peran &amp; kontrol maker-checker
+              </h2>
+              <p className="text-xs sm:text-sm m-0 leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+                Pemilik &amp; Administrator dapat mengaktifkan/nonaktifkan akun karyawan, mengatur matriks izin, dan memantau jejak audit.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Account Selector Grid (modeled on #/akses tier selector cards) */}
+        <section className="space-y-2.5" aria-label="Pilih akun karyawan demo">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold m-0" style={{ fontFamily: "var(--font-display)", color: "var(--fg-primary)" }}>
+                Pilih akun cepat
+              </h2>
+              <div className="text-xs font-bold uppercase tracking-wider mt-0.5" style={{ color: "#ff9e8e" }}>
+                SANDI BAWAAN DEMO: OmonPassword123!
+              </div>
+            </div>
+            <span className="aurora-glass-pill text-xs">
+              {accounts.filter((a) => a.is_active).length} aktif · {accounts.filter((a) => !a.is_active).length} nonaktif
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {accounts.map((acc) => {
+              const selected = username.trim().toLowerCase() === acc.username.toLowerCase();
+              return (
                 <button
                   key={acc.username}
                   id={`demo-account-${acc.username}`}
@@ -227,36 +248,122 @@ export const LoginPage: React.FC = () => {
                     setPassword("OmonPassword123!");
                     setError(null);
                   }}
-                  className="text-left px-3 py-2.5 rounded-lg border text-xs transition-colors hover:bg-[var(--bg-hover)]"
-                  style={{
-                    borderColor: acc.is_active ? "var(--border-hairline)" : "var(--danger)",
-                    backgroundColor: acc.is_active ? "var(--bg-subtle)" : "var(--danger-soft)",
-                    color: "var(--fg-primary)",
-                    opacity: acc.is_active ? 1 : 0.78
-                  }}
+                  className={`text-left p-3.5 transition-transform cursor-pointer ${
+                    selected ? "aurora-cream-card" : ""
+                  }`}
+                  style={
+                    selected
+                      ? {
+                          borderColor: "#ff806b",
+                          boxShadow: "0 0 0 2px rgba(255, 128, 107, 0.35)"
+                        }
+                      : {
+                          borderRadius: "20px",
+                          border: acc.is_active
+                            ? "1px solid var(--border-hairline)"
+                            : "1px solid rgba(255, 128, 107, 0.55)",
+                          backgroundColor: theme.preset === "aurora-juara"
+                            ? "rgba(255, 255, 255, 0.09)"
+                            : "var(--bg-surface)",
+                          color: "var(--fg-primary)",
+                          opacity: acc.is_active ? 1 : 0.72
+                        }
+                  }
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold mono">{acc.username}</span>
+                    <span className="font-extrabold mono text-sm">{acc.username}</span>
                     <StatusBadge
                       status={acc.is_active ? "ACTIVE" : "CANCELLED"}
                       customLabel={acc.is_active ? "Aktif" : "Nonaktif"}
                     />
                   </div>
                   {acc.full_name && (
-                    <div className="font-semibold text-[11px] mt-1 truncate" style={{ color: "var(--fg-primary)" }}>
+                    <div
+                      className="font-bold text-xs mt-1.5 truncate"
+                      style={{ color: selected ? "#1b2a4e" : "var(--fg-primary)" }}
+                    >
                       {acc.full_name}
-                      {acc.job_title ? ` · ${acc.job_title}` : ""}
                     </div>
                   )}
-                  <span className="block text-[11px] mt-0.5 leading-snug" style={{ color: "var(--fg-secondary)" }}>
+                  <div
+                    className="text-[11px] mt-0.5 leading-snug line-clamp-2"
+                    style={{ color: selected ? "#5a4c6e" : "var(--fg-muted)" }}
+                  >
                     {acc.roleLabel}
-                  </span>
+                  </div>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </section>
-      </div>
+
+        {/* Ice-Blue Paper Login Form Card (exact match to #/akses checkout card) */}
+        <section className="sheet p-6 md:p-7 space-y-5">
+          <div>
+            <h2 className="text-xl font-bold m-0">Masuk ke Omon Omon POS</h2>
+            <p className="text-sm mt-1 mb-0" style={{ color: "var(--fg-secondary)" }}>
+              Masukkan nama pengguna dan kata sandi sesuai peran kerja Anda. Akun yang dinonaktifkan oleh Pemilik atau Administrator akan ditolak saat login.
+            </p>
+          </div>
+
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="login-username" className="field-label">
+                  Nama Pengguna
+                </label>
+                <input
+                  id="login-username"
+                  type="text"
+                  className="field-input"
+                  placeholder="Contoh: pemilik, kasir1, admin"
+                  autoComplete="username"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="login-password" className="field-label">
+                  Kata Sandi
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  className="field-input"
+                  placeholder="Masukkan kata sandi akun"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <button
+              id="btn-login-submit"
+              type="submit"
+              className="btn btn-primary w-full text-base"
+              style={{ minHeight: "48px" }}
+              disabled={submitting}
+            >
+              <LogIn size={17} aria-hidden="true" />
+              {submitting ? "Memverifikasi Sesi..." : "Masuk sekarang"}
+            </button>
+          </form>
+
+          <div
+            className="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+            style={{ borderTop: "1px solid var(--border-hairline)", color: "var(--fg-muted)" }}
+          >
+            <span>Mata uang IDR · Zona waktu Asia/Jakarta (WIB) · Mode QRIS Simulasi</span>
+            <span>{IS_STATIC_DEMO ? "Mode Demo Statis (localStorage)" : "Server Node.js + MySQL 8.4"}</span>
+          </div>
+        </section>
+      </main>
     </div>
   );
 };
